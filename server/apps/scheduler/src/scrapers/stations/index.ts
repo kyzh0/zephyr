@@ -35,6 +35,7 @@ import scrapeWainuiData from './types/wainui';
 import scrapeWeatherLinkData from './types/weatherlink';
 import scrapeWeatherProData from './types/weatherPro';
 import scrapeWeatherUndergroundData from './types/weatherUnderground';
+import scrapeWeatherstnData from './types/weatherstn';
 import scrapeWhanganuiInletData from './types/whanganuiInlet';
 import scrapeWindGuruData from './types/windGuru';
 import scrapeWindicatorData from './types/windicator';
@@ -84,6 +85,7 @@ const scrapers = {
   wl: scrapeWeatherLinkData,
   wp: scrapeWeatherProData,
   wu: scrapeWeatherUndergroundData,
+  weatherstn: scrapeWeatherstnData,
   wi: scrapeWhanganuiInletData,
   windguru: scrapeWindGuruData,
   windicator: scrapeWindicatorData,

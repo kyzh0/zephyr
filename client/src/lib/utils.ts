@@ -185,6 +185,8 @@ export const getStationTypeName = (code: string): string => {
       return 'Ecowitt';
     case 'mrc':
       return 'Mountain Research Centre';
+    case 'weatherstn':
+      return 'weatherstn';
     case 'mfhb':
       return "Model Flying Hawke's Bay";
     case 'wainui':
