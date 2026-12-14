@@ -7,6 +7,9 @@ import { logger, Webcam, type WithId, type WebcamAttrs, type WebcamImage } from 
 
 const PUBLIC_DIR = process.env.PUBLIC_DIR ?? 'public';
 
+const FULL_WIDTH = 1280;
+const THUMB_WIDTH = 600;
+
 const NO_EMBEDDED_TIMESTAMP_TYPES = new Set<string>([
   'qa',
   'wa',
@@ -62,9 +65,21 @@ export default async function processScrapedData(
     const dir = path.join(PUBLIC_DIR, 'webcams', webcam.type, webcam._id.toString());
     await fs.mkdir(dir, { recursive: true });
 
-    const resizedBuf = await sharp(imgBuff).resize({ width: 600 }).toBuffer();
+    const source = sharp(imgBuff, { failOn: 'truncated' });
+    const resize = (width: number, quality: number): Promise<Buffer> =>
+      source
+        .clone()
+        .resize({ width, withoutEnlargement: true })
+        .jpeg({ quality, mozjpeg: true })
+        .toBuffer();
+    const [fullBuf, thumbBuf] = await Promise.all([
+      resize(FULL_WIDTH, 80),
+      resize(THUMB_WIDTH, 75)
+    ]);
+
     const filePath = path.join(dir, `${updated.toISOString()}.jpg`);
-    await fs.writeFile(filePath, resizedBuf);
+    const thumbPath = path.join(dir, `${updated.toISOString()}_thumb.jpg`);
+    await Promise.all([fs.writeFile(filePath, fullBuf), fs.writeFile(thumbPath, thumbBuf)]);
 
     img.url = path.relative(PUBLIC_DIR, filePath);
 
@@ -76,7 +91,7 @@ export default async function processScrapedData(
         $set: {
           lastUpdate: new Date(),
           currentTime: updated,
-          currentUrl: img.url
+          currentUrl: path.relative(PUBLIC_DIR, thumbPath)
         },
         $inc: { __v: 1 }
       }
