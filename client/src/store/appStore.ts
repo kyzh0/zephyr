@@ -3,7 +3,6 @@ import { persist } from 'zustand/middleware';
 
 import { SPORTS, type SportType, type Favourite } from '@/components/map';
 
-const VALID_SPORTS = new Set<string>(Object.values(SPORTS));
 const MAX_RECENT_STATIONS = 5;
 
 interface RecentStation {
@@ -66,77 +65,7 @@ export const useAppStore = create<AppStore>()(
         welcomeDismissed: state.welcomeDismissed,
         recentStations: state.recentStations,
         favourites: state.favourites
-      }),
-      onRehydrateStorage: () => {
-        // TO BE REMOVED - OLD LOCALSTORAGE MIGRATION
-        const hadExistingStore = localStorage.getItem('zephyr-app') !== null;
-        return (hydratedState: AppStore | undefined, error: unknown) => {
-          if (error || !hydratedState) return;
-
-          // Discard any persisted value that no longer matches the expected shape
-          if (typeof hydratedState.flyingMode !== 'boolean') {
-            useAppStore.setState({ flyingMode: false });
-          }
-          if (!VALID_SPORTS.has(hydratedState.sport)) {
-            useAppStore.setState({ sport: SPORTS.PARAGLIDING });
-          }
-          if (typeof hydratedState.welcomeDismissed !== 'boolean') {
-            useAppStore.setState({ welcomeDismissed: false });
-          }
-          if (!Array.isArray(hydratedState.recentStations)) {
-            useAppStore.setState({ recentStations: [] });
-          }
-          if (!Array.isArray(hydratedState.favourites)) {
-            useAppStore.setState({ favourites: [] });
-          }
-
-          if (hadExistingStore) return;
-
-          // One-time migration from old usePersistedState flat keys
-          const oldFlyingMode = localStorage.getItem('flyingMode');
-          if (oldFlyingMode !== null) {
-            try {
-              const parsed = JSON.parse(oldFlyingMode) as unknown;
-              if (typeof parsed === 'boolean') useAppStore.setState({ flyingMode: parsed });
-            } catch {
-              /* malformed, ignore */
-            }
-            localStorage.removeItem('flyingMode');
-          }
-
-          const oldSport = localStorage.getItem('sport');
-          if (oldSport !== null) {
-            try {
-              const parsed = JSON.parse(oldSport) as string;
-              if (VALID_SPORTS.has(parsed)) useAppStore.setState({ sport: parsed as SportType });
-            } catch {
-              /* malformed, ignore */
-            }
-            localStorage.removeItem('sport');
-          }
-
-          // welcomeDismissed was stored as raw string 'true', not JSON
-          const oldWelcome = localStorage.getItem('welcomeDismissed');
-          if (oldWelcome !== null) {
-            useAppStore.setState({ welcomeDismissed: oldWelcome === 'true' });
-            localStorage.removeItem('welcomeDismissed');
-          }
-
-          // recentStations was stored as JSON under a flat key by recent-stations.service
-          const oldRecents = localStorage.getItem('recentStations');
-          if (oldRecents !== null) {
-            try {
-              const parsed = JSON.parse(oldRecents) as unknown;
-              if (Array.isArray(parsed)) {
-                useAppStore.setState({ recentStations: parsed as RecentStation[] });
-              }
-            } catch {
-              /* malformed, ignore */
-            }
-            localStorage.removeItem('recentStations');
-          }
-        };
-      }
+      })
     }
   )
 );
