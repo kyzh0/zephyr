@@ -12,7 +12,6 @@ import {
   type WindUnit
 } from '@/components/map';
 
-
 interface MapStore {
   // Persisted UI preferences
   overlay: MapOverlay;
