@@ -2,27 +2,34 @@ import pLimit from 'p-limit';
 
 import { httpClient, logger, type StationAttrs, type WithId } from '@zephyr/shared';
 import processScrapedData from '../processScrapedData';
+import { isTimestampFresh } from '@/lib/utils';
 
-function extractSeriesValue(html: string, seriesName: string): number | null {
-  const nameTag = `<p class="seriesName">${seriesName}</p>`;
-  const i = html.indexOf(nameTag);
-  if (i < 0) {
-    return null;
-  }
+type GraphResponse = {
+  seriesData?: { uuid: number; data: (number | null)[]; seriesType: string }[];
+  latestData?: { lastUpdatedTimestamp: number }[];
+};
 
-  const valueTag = '<p class="seriesValue">';
-  const j = html.indexOf(valueTag, i);
-  if (j < 0) {
-    return null;
-  }
+function toKmh(kt: number | null | undefined): number | null {
+  return kt == null || !Number.isFinite(kt) ? null : Math.round(kt * 1.852 * 100) / 100;
+}
 
-  const k = html.indexOf('</p>', j);
-  if (k < 0) {
-    return null;
-  }
+// "latest" graphs have no series names: two gauges (wind avg, then gust) and one dial (direction)
+function parseLatestGraph(data: GraphResponse): {
+  windAverage: number | null;
+  windGust: number | null;
+  windBearing: number | null;
+  timestamp: number | null;
+} {
+  const series = data.seriesData ?? [];
+  const gauges = series.filter((s) => s.seriesType === 'gauge').map((s) => s.data?.[0]);
+  const dir = series.find((s) => s.seriesType === 'dial')?.data?.[0];
 
-  const n = Number(html.slice(j + valueTag.length, k).trim());
-  return Number.isNaN(n) ? null : n;
+  return {
+    windAverage: toKmh(gauges[0]),
+    windGust: toKmh(gauges[1]),
+    windBearing: dir != null && Number.isFinite(dir) ? dir : null,
+    timestamp: data.latestData?.[0]?.lastUpdatedTimestamp ?? null
+  };
 }
 
 export default async function scrapePortOtagoData(stations: WithId<StationAttrs>[]): Promise<void> {
@@ -37,25 +44,19 @@ export default async function scrapePortOtagoData(stations: WithId<StationAttrs>
           let windBearing: number | null = null;
           const temperature: number | null = null;
 
-          const { data } = await httpClient.get<string>(
-            `https://dvp.portotago.co.nz/dvp/graphs/htmx/get-graph/${station.externalId}`
+          // externalId is the id of the "latest" gauge graph
+          const { data } = await httpClient.get<GraphResponse>(
+            `https://dvp.portotago.co.nz/dvp/graphs/${station.externalId}/data/`
           );
 
-          if (data.length) {
-            const avgKt = extractSeriesValue(data, 'Wind Speed Avg');
-            if (avgKt != null) {
-              windAverage = Math.round(avgKt * 1.852 * 100) / 100;
-            }
-
-            const gustKt = extractSeriesValue(data, 'Wind Gust Max');
-            if (gustKt != null) {
-              windGust = Math.round(gustKt * 1.852 * 100) / 100;
-            }
-
-            const dir = extractSeriesValue(data, 'Wind Dir Avg');
-            if (dir != null) {
-              windBearing = dir;
-            }
+          const parsed = parseLatestGraph(data);
+          if (isTimestampFresh(parsed.timestamp)) {
+            ({ windAverage, windGust, windBearing } = parsed);
+          } else {
+            logger.warn(`port otago stale data - ${station.externalId}`, {
+              service: 'station',
+              type: 'po'
+            });
           }
 
           await processScrapedData(station, windAverage, windGust, windBearing, temperature);
