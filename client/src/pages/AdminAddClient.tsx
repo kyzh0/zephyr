@@ -21,6 +21,7 @@ import { useAddClient } from '@/hooks';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Required'),
+  email: z.union([z.string().email('Invalid email'), z.literal('')]),
   apiKey: z.string().min(1, 'Required'),
   monthlyLimit: z.number().int().min(0, 'Must be a non-negative integer')
 });
@@ -35,6 +36,7 @@ export default function AdminAddClient() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
+      email: '',
       apiKey: '',
       monthlyLimit: 5000
     }
@@ -42,7 +44,12 @@ export default function AdminAddClient() {
 
   function onSubmit(values: FormValues) {
     addMutation.mutate(
-      { name: values.name, apiKey: values.apiKey, monthlyLimit: values.monthlyLimit },
+      {
+        name: values.name,
+        email: values.email,
+        apiKey: values.apiKey,
+        monthlyLimit: values.monthlyLimit
+      },
       {
         onSuccess: () => {
           toast.success('Client added successfully');
@@ -76,6 +83,20 @@ export default function AdminAddClient() {
                   <FormLabel>Client Name</FormLabel>
                   <FormControl>
                     <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input {...field} type="email" placeholder="Optional" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

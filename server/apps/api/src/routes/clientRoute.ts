@@ -5,11 +5,14 @@ import { Client, User, logger } from '@zephyr/shared';
 
 const router = express.Router();
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 type ApiKeyQuery = { key?: string };
 type IdParams = { id: string };
 
 type CreateClientBody = {
   name: string;
+  email?: string;
   apiKey: string;
   monthlyLimit: number;
 };
@@ -17,6 +20,7 @@ type CreateClientBody = {
 type PatchClientBody = {
   __v?: number;
   name?: string;
+  email?: string;
   apiKey?: string;
   monthlyLimit?: number;
 };
@@ -47,10 +51,14 @@ router.post(
       return;
     }
 
-    const { name, apiKey, monthlyLimit } = req.body;
+    const { name, email, apiKey, monthlyLimit } = req.body;
 
     if (!name) {
       res.status(400).json({ error: 'Client name is required' });
+      return;
+    }
+    if (email && !EMAIL_RE.test(email)) {
+      res.status(400).json({ error: 'Invalid email address' });
       return;
     }
     if (!apiKey) {
@@ -66,7 +74,7 @@ router.post(
       service: 'admin'
     });
 
-    const client = new Client({ name, apiKey, monthlyLimit, usage: [] });
+    const client = new Client({ name, email: email || undefined, apiKey, monthlyLimit, usage: [] });
 
     try {
       await client.save();
@@ -123,7 +131,7 @@ router.patch(
       return;
     }
 
-    const { __v, name, apiKey, monthlyLimit } = req.body;
+    const { __v, name, email, apiKey, monthlyLimit } = req.body;
     if (__v == null) {
       res.sendStatus(400);
       return;
@@ -137,6 +145,13 @@ router.patch(
 
     if (name !== undefined) {
       client.name = name;
+    }
+    if (email !== undefined) {
+      if (email && !EMAIL_RE.test(email)) {
+        res.status(400).json({ error: 'Invalid email address' });
+        return;
+      }
+      client.email = email || undefined;
     }
     if (apiKey !== undefined) {
       client.apiKey = apiKey;

@@ -7,6 +7,7 @@ export type ClientUsage = {
 
 export type ClientAttrs = {
   name: string;
+  email?: string;
   apiKey: string;
   monthlyLimit: number;
   usage: ClientUsage[];
@@ -17,6 +18,7 @@ export type ClientDoc = HydratedDocument<ClientAttrs>;
 const clientSchema = new mongoose.Schema<ClientAttrs>(
   {
     name: { type: String, required: true },
+    email: { type: String, trim: true },
     apiKey: { type: String, required: true, unique: true },
     monthlyLimit: { type: Number, required: true },
     usage: [

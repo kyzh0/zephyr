@@ -162,7 +162,7 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
     if (!clientSearch.trim()) return [...clients].sort((a, b) => a.name.localeCompare(b.name));
     const query = clientSearch.toLowerCase();
     return [...clients]
-      .filter((c) => c.name.toLowerCase().includes(query))
+      .filter((c) => c.name.toLowerCase().includes(query) || c.email?.toLowerCase().includes(query))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [clients, clientSearch]);
 
@@ -636,6 +636,7 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
+                    <TableHead>Email</TableHead>
                     {clientMonths.map((m) => (
                       <TableHead key={m} className="w-28 text-right">
                         {formatMonthLabel(m)}
@@ -647,7 +648,7 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
                   {clientsLoading ? (
                     <TableRow>
                       <TableCell
-                        colSpan={clientMonths.length + 1}
+                        colSpan={clientMonths.length + 2}
                         className="text-muted-foreground"
                       >
                         Loading...
@@ -656,7 +657,7 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
                   ) : !filteredClients.length ? (
                     <TableRow>
                       <TableCell
-                        colSpan={clientMonths.length + 1}
+                        colSpan={clientMonths.length + 2}
                         className="text-muted-foreground"
                       >
                         No clients found
@@ -670,6 +671,9 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
                         onClick={() => navigate(`/admin/clients/${client._id}`)}
                       >
                         <TableCell className="font-medium">{client.name}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {client.email ?? '—'}
+                        </TableCell>
                         {clientMonths.map((m) => {
                           const entry = client.usage?.find((u) => u.month === m);
                           return (

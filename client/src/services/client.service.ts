@@ -19,6 +19,7 @@ export async function listClients(): Promise<Client[]> {
 
 export async function addClient(client: {
   name: string;
+  email?: string;
   apiKey: string;
   monthlyLimit: number;
 }): Promise<void> {
