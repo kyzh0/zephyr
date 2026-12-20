@@ -2,17 +2,18 @@ import mongoose, { type HydratedDocument, type Model } from 'mongoose';
 
 export type UserAttrs = {
   username: string;
-  password: string;
-  key: string;
+  passwordHash?: string;
+  // legacy plaintext password, upgraded to passwordHash on next successful login
+  password?: string;
 };
 
 export type UserDoc = HydratedDocument<UserAttrs>;
 
 const userSchema = new mongoose.Schema<UserAttrs>(
   {
-    username: { type: String, required: true },
-    password: { type: String, required: true },
-    key: { type: String, required: true }
+    username: { type: String, required: true, unique: true },
+    passwordHash: { type: String },
+    password: { type: String }
   },
   {
     optimisticConcurrency: true

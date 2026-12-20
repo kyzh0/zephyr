@@ -1,6 +1,6 @@
 import type { HistoricalStationData, StationData } from '@/models/station-data.model';
 import type { NewStation, Station } from '@/models/station.model';
-import { getKeyQueryThrowIfInvalid, throwIfNotOk } from './api-error';
+import { authFetch, throwIfNotOk } from './api-error';
 
 export async function getStationById(id: string): Promise<Station> {
   const res = await fetch(`${import.meta.env.VITE_API_PREFIX}/stations/${id}`);
@@ -46,50 +46,38 @@ export async function loadAllStationDataAtTimestamp(time: Date): Promise<{
 }
 
 export async function addStation(station: NewStation): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/stations?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(station)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/stations`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(station)
+  });
   await throwIfNotOk(res);
 }
 
 export async function patchStation(id: string, updates: Partial<Station>): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/stations/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(updates)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/stations/${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(updates)
+  });
   await throwIfNotOk(res);
 }
 
 export async function generateIngestKey(id: string): Promise<string> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/stations/${id}/ingest-key?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'POST'
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/stations/${id}/ingest-key`, {
+    method: 'POST'
+  });
   await throwIfNotOk(res);
   return ((await res.json()) as { key: string }).key;
 }
 
 export async function deleteStation(id: string): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/stations/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'DELETE'
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/stations/${id}`, {
+    method: 'DELETE'
+  });
   await throwIfNotOk(res);
 }

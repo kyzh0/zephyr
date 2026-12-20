@@ -1,5 +1,5 @@
 import type { Donation, LeaderboardResponse } from '@/models/donation.model';
-import { getKeyQueryThrowIfInvalid, throwIfNotOk } from './api-error';
+import { authFetch, throwIfNotOk } from './api-error';
 
 export async function fetchRecognitionLeaderboard(): Promise<LeaderboardResponse> {
   const res = await fetch(`${import.meta.env.VITE_API_PREFIX}/donations/leaderboard`);
@@ -8,9 +8,7 @@ export async function fetchRecognitionLeaderboard(): Promise<LeaderboardResponse
 }
 
 export async function listDonations(): Promise<Donation[]> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/donations?${getKeyQueryThrowIfInvalid()}`
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/donations`);
   await throwIfNotOk(res);
   return res.json() as Promise<Donation[]>;
 }
@@ -21,23 +19,17 @@ export async function createDonation(body: {
   donatedAt: string;
   region: string;
 }): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/donations?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/donations`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
   await throwIfNotOk(res);
 }
 
 export async function deleteDonation(id: string): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/donations/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'DELETE'
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/donations/${id}`, {
+    method: 'DELETE'
+  });
   await throwIfNotOk(res);
 }

@@ -8,7 +8,6 @@ import { randomUUID } from 'crypto';
 import sharp from 'sharp';
 
 import {
-  User,
   Site,
   SiteDoc,
   type SiteAttrs,
@@ -17,6 +16,7 @@ import {
   isValidLonLat,
   logger
 } from '@zephyr/shared';
+import { authenticateAdmin } from '../lib/adminAuth';
 
 const PUBLIC_DIR = process.env.PUBLIC_DIR
   ? path.resolve(process.env.PUBLIC_DIR)
@@ -24,7 +24,6 @@ const PUBLIC_DIR = process.env.PUBLIC_DIR
 
 const router = express.Router();
 
-type ApiKeyQuery = { key?: string };
 type IncludeDisabledQuery = { includeDisabled?: string };
 type IdParams = { id: string };
 type ImageParams = { id: string; filename: string };
@@ -96,11 +95,8 @@ router.get(
 // add site
 router.post(
   '/',
-  async (
-    req: Request<Record<string, never>, unknown, CreateSiteDto, ApiKeyQuery>,
-    res: Response
-  ) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<Record<string, never>, unknown, CreateSiteDto>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -208,115 +204,112 @@ router.get('/:id', async (req: Request<IdParams>, res: Response) => {
 });
 
 // update site
-router.put(
-  '/:id',
-  async (req: Request<IdParams, unknown, UpdateSiteDto, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
+router.put('/:id', async (req: Request<IdParams, unknown, UpdateSiteDto>, res: Response) => {
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
+  }
 
-    const { id } = req.params;
-    const {
-      _id,
-      __v,
-      name,
-      location,
-      elevation,
-      validBearings,
-      landingIds,
-      isDisabled,
-      description,
-      mandatoryNotices,
-      siteGuideUrl,
-      hazards,
-      radioFrequency,
-      access,
-      otherLinks
-    } = req.body;
+  const { id } = req.params;
+  const {
+    _id,
+    __v,
+    name,
+    location,
+    elevation,
+    validBearings,
+    landingIds,
+    isDisabled,
+    description,
+    mandatoryNotices,
+    siteGuideUrl,
+    hazards,
+    radioFrequency,
+    access,
+    otherLinks
+  } = req.body;
 
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
+  }
+  if (_id && _id.toString() !== id) {
+    res.sendStatus(400);
+    return;
+  }
+
+  const site = await Site.findOne({ _id: new ObjectId(id) });
+  if (!site) {
+    res.sendStatus(404);
+    return;
+  }
+  if (__v == null) {
+    res.sendStatus(400);
+    return;
+  }
+  if (site.__v !== __v) {
+    res.sendStatus(409);
+    return;
+  }
+
+  if (!name) {
+    res.status(400).json({ error: 'Site name is required' });
+    return;
+  }
+
+  if (!location || !isValidLonLat(location.coordinates)) {
+    res.status(400).json({ error: 'Location is not valid' });
+    return;
+  }
+
+  if (elevation == null) {
+    res.status(400).json({ error: 'Elevation is required' });
+    return;
+  }
+
+  if (!validBearings) {
+    res.status(400).json({ error: 'Bearings are required' });
+    return;
+  }
+
+  for (const id of landingIds) {
     if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
+      res.status(400).json({ error: 'Landing is not valid' });
       return;
-    }
-    if (_id && _id.toString() !== id) {
-      res.sendStatus(400);
-      return;
-    }
-
-    const site = await Site.findOne({ _id: new ObjectId(id) });
-    if (!site) {
-      res.sendStatus(404);
-      return;
-    }
-    if (__v == null) {
-      res.sendStatus(400);
-      return;
-    }
-    if (site.__v !== __v) {
-      res.sendStatus(409);
-      return;
-    }
-
-    if (!name) {
-      res.status(400).json({ error: 'Site name is required' });
-      return;
-    }
-
-    if (!location || !isValidLonLat(location.coordinates)) {
-      res.status(400).json({ error: 'Location is not valid' });
-      return;
-    }
-
-    if (elevation == null) {
-      res.status(400).json({ error: 'Elevation is required' });
-      return;
-    }
-
-    if (!validBearings) {
-      res.status(400).json({ error: 'Bearings are required' });
-      return;
-    }
-
-    for (const id of landingIds) {
-      if (!ObjectId.isValid(id)) {
-        res.status(400).json({ error: 'Landing is not valid' });
-        return;
-      }
-    }
-
-    logger.info(`Site ${id} updated by ${user.username}: ${name}`, { service: 'admin' });
-
-    site.name = name;
-    site.location = location;
-    site.elevation = elevation;
-    site.validBearings = validBearings;
-    site.landings = landingIds?.map((id) => new ObjectId(id));
-    site.isDisabled = isDisabled;
-    site.description = description;
-    site.mandatoryNotices = mandatoryNotices ?? undefined;
-    site.siteGuideUrl = siteGuideUrl;
-    site.hazards = hazards;
-    site.radioFrequency = radioFrequency;
-    site.access = access;
-    site.otherLinks = otherLinks;
-
-    try {
-      await site.save();
-      res.json(site);
-    } catch (err) {
-      res.status(500).json(err);
     }
   }
-);
+
+  logger.info(`Site ${id} updated by ${user.username}: ${name}`, { service: 'admin' });
+
+  site.name = name;
+  site.location = location;
+  site.elevation = elevation;
+  site.validBearings = validBearings;
+  site.landings = landingIds?.map((id) => new ObjectId(id));
+  site.isDisabled = isDisabled;
+  site.description = description;
+  site.mandatoryNotices = mandatoryNotices ?? undefined;
+  site.siteGuideUrl = siteGuideUrl;
+  site.hazards = hazards;
+  site.radioFrequency = radioFrequency;
+  site.access = access;
+  site.otherLinks = otherLinks;
+
+  try {
+    await site.save();
+    res.json(site);
+  } catch (err) {
+    res.status(500).json(err);
+  }
+});
 
 // upload image
 router.post(
   '/:id/images',
   upload.single('file'),
-  async (req: Request<IdParams, unknown, { caption?: string }, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<IdParams, unknown, { caption?: string }>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -367,8 +360,8 @@ router.post(
 // delete image
 router.delete(
   '/:id/images/:filename',
-  async (req: Request<ImageParams, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<ImageParams, unknown, unknown>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -418,8 +411,8 @@ router.delete(
 // update image caption
 router.patch(
   '/:id/images/:filename',
-  async (req: Request<ImageParams, unknown, { caption: string }, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<ImageParams, unknown, { caption: string }>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -465,33 +458,30 @@ router.patch(
 );
 
 // delete site
-router.delete(
-  '/:id',
-  async (req: Request<IdParams, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    const { id } = req.params;
-
-    if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const s = await Site.findOne({ _id: new ObjectId(id) }).lean();
-    if (!s) {
-      res.sendStatus(404);
-      return;
-    }
-
-    logger.info(`Site deleted by ${user.username}: ${s.name} - ${id}`, { service: 'admin' });
-
-    await Site.deleteOne({ _id: new ObjectId(id) });
-    res.sendStatus(204);
+router.delete('/:id', async (req: Request<IdParams, unknown, unknown>, res: Response) => {
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
   }
-);
+
+  const { id } = req.params;
+
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
+  }
+
+  const s = await Site.findOne({ _id: new ObjectId(id) }).lean();
+  if (!s) {
+    res.sendStatus(404);
+    return;
+  }
+
+  logger.info(`Site deleted by ${user.username}: ${s.name} - ${id}`, { service: 'admin' });
+
+  await Site.deleteOne({ _id: new ObjectId(id) });
+  res.sendStatus(204);
+});
 
 export default router;

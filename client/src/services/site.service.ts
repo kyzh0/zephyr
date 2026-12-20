@@ -1,5 +1,5 @@
 import type { Site } from '@/models/site.model';
-import { getKeyQueryThrowIfInvalid, throwIfNotOk } from './api-error';
+import { authFetch, throwIfNotOk } from './api-error';
 
 export async function getSiteById(id: string): Promise<Site> {
   const res = await fetch(`${import.meta.env.VITE_API_PREFIX}/sites/${id}`);
@@ -16,40 +16,31 @@ export async function listSites(includeDisabled?: boolean): Promise<Site[]> {
 }
 
 export async function addSite(site: Partial<Site>): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/sites?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(site)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/sites`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(site)
+  });
   await throwIfNotOk(res);
 }
 
 export async function updateSite(id: string, updates: Partial<Site>): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/sites/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(updates)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/sites/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(updates)
+  });
   await throwIfNotOk(res);
 }
 
 export async function deleteSite(id: string): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/sites/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'DELETE'
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/sites/${id}`, {
+    method: 'DELETE'
+  });
   await throwIfNotOk(res);
 }
 
@@ -57,18 +48,17 @@ export async function uploadSiteImage(id: string, file: File, caption: string): 
   const body = new FormData();
   body.append('file', file);
   body.append('caption', caption);
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/sites/${id}/images?${getKeyQueryThrowIfInvalid()}`,
-    { method: 'POST', body }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/sites/${id}/images`, {
+    method: 'POST',
+    body
+  });
   await throwIfNotOk(res);
 }
 
 export async function deleteSiteImage(id: string, filename: string): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/sites/${id}/images/${filename}?${getKeyQueryThrowIfInvalid()}`,
-    { method: 'DELETE' }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/sites/${id}/images/${filename}`, {
+    method: 'DELETE'
+  });
   await throwIfNotOk(res);
 }
 
@@ -77,13 +67,10 @@ export async function updateSiteImageCaption(
   filename: string,
   caption: string
 ): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/sites/${id}/images/${filename}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ caption })
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/sites/${id}/images/${filename}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ caption })
+  });
   await throwIfNotOk(res);
 }

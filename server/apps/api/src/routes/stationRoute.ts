@@ -6,15 +6,13 @@ import {
   Station,
   StationAttrs,
   StationData,
-  User,
   calculateWindAverage,
   generateIngestKey,
   logger
 } from '@zephyr/shared';
+import { authenticateAdmin } from '../lib/adminAuth';
 
 const router = express.Router();
-
-type ApiKeyQuery = { key?: string };
 
 type StationsListQuery = {
   err?: string;
@@ -87,11 +85,8 @@ router.get(
 // add station
 router.post(
   '/',
-  async (
-    req: Request<Record<string, never>, unknown, CreateStationBody, ApiKeyQuery>,
-    res: Response
-  ) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<Record<string, never>, unknown, CreateStationBody>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -298,133 +293,124 @@ router.get('/:id', async (req: Request<IdParams>, res: Response) => {
 });
 
 // patch station
-router.patch(
-  '/:id',
-  async (req: Request<IdParams, unknown, PatchStationBody, ApiKeyQuery>, res: Response) => {
-    const { id } = req.params;
+router.patch('/:id', async (req: Request<IdParams, unknown, PatchStationBody>, res: Response) => {
+  const { id } = req.params;
 
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
+  }
+
+  try {
+    const station = await Station.findOne({ _id: new ObjectId(id) });
+    if (!station) {
+      res.sendStatus(404);
       return;
+    }
+
+    const { __v, patch, remove } = req.body;
+    if (__v == null) {
+      res.sendStatus(400);
+      return;
+    }
+    if (station.__v !== __v) {
+      res.sendStatus(409);
+      return;
+    }
+
+    logger.info(
+      `Station ${id} patched by ${user.username}: ${JSON.stringify(patch)}${
+        Object.keys(remove).length ? ` (removed: ${JSON.stringify(remove)})` : ''
+      }`,
+      { service: 'admin' }
+    );
+
+    for (const key of Object.keys(patch)) {
+      station.set(key, patch[key]);
+    }
+    for (const key of Object.keys(remove)) {
+      station.set(key, undefined);
     }
 
     try {
-      const station = await Station.findOne({ _id: new ObjectId(id) });
-      if (!station) {
-        res.sendStatus(404);
-        return;
-      }
-
-      const { __v, patch, remove } = req.body;
-      if (__v == null) {
-        res.sendStatus(400);
-        return;
-      }
-      if (station.__v !== __v) {
-        res.sendStatus(409);
-        return;
-      }
-
-      logger.info(
-        `Station ${id} patched by ${user.username}: ${JSON.stringify(patch)}${
-          Object.keys(remove).length ? ` (removed: ${JSON.stringify(remove)})` : ''
-        }`,
-        { service: 'admin' }
-      );
-
-      for (const key of Object.keys(patch)) {
-        station.set(key, patch[key]);
-      }
-      for (const key of Object.keys(remove)) {
-        station.set(key, undefined);
-      }
-
-      try {
-        await station.save();
-        res.json(station);
-      } catch (err) {
-        res.status(500).json(err);
-      }
-    } catch {
-      res.status(400).send();
+      await station.save();
+      res.json(station);
+    } catch (err) {
+      res.status(500).json(err);
     }
+  } catch {
+    res.status(400).send();
   }
-);
+});
 
 // generate (or rotate) the ingest key for a push station.
 // the plaintext key is only ever returned here, just the hash is stored.
-router.post(
-  '/:id/ingest-key',
-  async (req: Request<IdParams, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const { id } = req.params;
+router.post('/:id/ingest-key', async (req: Request<IdParams, unknown, unknown>, res: Response) => {
+  const { id } = req.params;
 
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const station = await Station.findOne({ _id: new ObjectId(id) }).lean();
-    if (!station) {
-      res.sendStatus(404);
-      return;
-    }
-    if (station.type !== 'push') {
-      res.status(400).send('Station must be saved with type "push" first');
-      return;
-    }
-
-    const { key, hash } = generateIngestKey();
-
-    // deliberately leaves __v alone so an open edit form doesn't conflict
-    await Station.updateOne({ _id: station._id }, { $set: { ingestKeyHash: hash } });
-
-    logger.info(`Ingest key generated for station ${id} by ${user.username}`, {
-      service: 'admin'
-    });
-
-    res.json({ key });
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
   }
-);
+
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
+  }
+
+  const station = await Station.findOne({ _id: new ObjectId(id) }).lean();
+  if (!station) {
+    res.sendStatus(404);
+    return;
+  }
+  if (station.type !== 'push') {
+    res.status(400).send('Station must be saved with type "push" first');
+    return;
+  }
+
+  const { key, hash } = generateIngestKey();
+
+  // deliberately leaves __v alone so an open edit form doesn't conflict
+  await Station.updateOne({ _id: station._id }, { $set: { ingestKeyHash: hash } });
+
+  logger.info(`Ingest key generated for station ${id} by ${user.username}`, {
+    service: 'admin'
+  });
+
+  res.json({ key });
+});
 
 // delete station (and associated station data)
-router.delete(
-  '/:id',
-  async (req: Request<IdParams, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    const { id } = req.params;
-
-    if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const station = await Station.findOne({ _id: new ObjectId(id) }).lean();
-    if (!station) {
-      res.sendStatus(404);
-      return;
-    }
-
-    logger.info(`Station deleted by ${user.username}: ${station.name} - ${id}`, {
-      service: 'admin'
-    });
-
-    await StationData.deleteMany({ station: new ObjectId(id) });
-    await Station.deleteOne({ _id: new ObjectId(id) });
-    res.sendStatus(204);
+router.delete('/:id', async (req: Request<IdParams, unknown, unknown>, res: Response) => {
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
   }
-);
+
+  const { id } = req.params;
+
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
+  }
+
+  const station = await Station.findOne({ _id: new ObjectId(id) }).lean();
+  if (!station) {
+    res.sendStatus(404);
+    return;
+  }
+
+  logger.info(`Station deleted by ${user.username}: ${station.name} - ${id}`, {
+    service: 'admin'
+  });
+
+  await StationData.deleteMany({ station: new ObjectId(id) });
+  await Station.deleteOne({ _id: new ObjectId(id) });
+  res.sendStatus(204);
+});
 
 // get station data
 router.get(

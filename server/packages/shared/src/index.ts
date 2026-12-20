@@ -5,6 +5,7 @@ if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'staging')
 
 export * from './lib/httpClient';
 export * from './lib/logger';
+export * from './lib/password';
 export * from './lib/utils';
 
 export * from './models/webcamModel';

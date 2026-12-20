@@ -1,5 +1,5 @@
 import type { Sounding } from '@/models/sounding.model';
-import { getKeyQueryThrowIfInvalid, throwIfNotOk } from './api-error';
+import { authFetch, throwIfNotOk } from './api-error';
 
 export async function getSoundingById(id: string): Promise<Sounding> {
   const res = await fetch(`${import.meta.env.VITE_API_PREFIX}/soundings/${id}`);
@@ -23,39 +23,30 @@ export async function patchSounding(
     coordinates?: [number, number];
   }
 ): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/soundings/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(updates)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/soundings/${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(updates)
+  });
   await throwIfNotOk(res);
 }
 
 export async function deleteSounding(id: string): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/soundings/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'DELETE'
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/soundings/${id}`, {
+    method: 'DELETE'
+  });
   await throwIfNotOk(res);
 }
 
 export async function addSounding(sounding: Partial<Sounding>): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/soundings?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(sounding)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/soundings`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(sounding)
+  });
   await throwIfNotOk(res);
 }

@@ -23,6 +23,7 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
+import { ADMIN_TOKEN_KEY } from '@/services/api-error';
 
 const formSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -41,7 +42,7 @@ export function SignInDialog({ open, onOpenChange }: SignInDialogProps) {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const key = sessionStorage.getItem('adminKey');
+    const key = sessionStorage.getItem(ADMIN_TOKEN_KEY);
     if (open && key?.length) {
       navigate('/admin/dashboard');
     }
@@ -75,10 +76,10 @@ export function SignInDialog({ open, onOpenChange }: SignInDialogProps) {
         return;
       }
 
-      const result = (await response.json()) as { key: string };
+      const result = (await response.json()) as { token: string };
 
       // Store the auth key
-      sessionStorage.setItem('adminKey', result.key);
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, result.token);
 
       toast.success('Signed in successfully');
       form.reset();

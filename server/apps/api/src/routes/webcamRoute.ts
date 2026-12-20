@@ -2,7 +2,8 @@ import express, { type Request, type Response } from 'express';
 import { ObjectId } from 'mongodb';
 import { QueryFilter } from 'mongoose';
 
-import { User, Webcam, WebcamAttrs, logger, type WebcamImage } from '@zephyr/shared';
+import { Webcam, WebcamAttrs, logger, type WebcamImage } from '@zephyr/shared';
+import { authenticateAdmin } from '../lib/adminAuth';
 
 const router = express.Router();
 
@@ -37,8 +38,6 @@ type IdParams = {
   id: string;
 };
 
-type ApiKeyQuery = { key?: string };
-
 type WebcamImagesAggResult = {
   images: WebcamImage[];
 };
@@ -65,7 +64,7 @@ router.post(
     req: Request<Record<string, never>, unknown, CreateWebcamBody, CreateWebcamQuery>,
     res: Response
   ) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -116,102 +115,96 @@ router.get('/:id', async (req: Request<IdParams>, res: Response) => {
   res.json(webcam);
 });
 
-router.patch(
-  '/:id',
-  async (req: Request<IdParams, PatchWebcamBody, unknown, ApiKeyQuery>, res: Response) => {
-    const { id } = req.params;
+router.patch('/:id', async (req: Request<IdParams, PatchWebcamBody, unknown>, res: Response) => {
+  const { id } = req.params;
 
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const webcam = await Webcam.findOne({ _id: new ObjectId(id) });
-    if (!webcam) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const { __v, name, type, coordinates, externalLink, externalId, isDisabled } =
-      req.body as PatchWebcamBody;
-    if (__v == null) {
-      res.sendStatus(400);
-      return;
-    }
-    if (webcam.__v !== __v) {
-      res.sendStatus(409);
-      return;
-    }
-
-    logger.info(`Webcam ${id} patched by ${user.username}: ${webcam.name}`, {
-      service: 'admin'
-    });
-
-    if (name !== undefined) {
-      webcam.name = name;
-    }
-    if (type !== undefined) {
-      webcam.type = type;
-    }
-    if (coordinates !== undefined) {
-      webcam.location = { type: 'Point', coordinates };
-    }
-    if (externalLink !== undefined) {
-      webcam.externalLink = externalLink;
-    }
-    if (externalId !== undefined) {
-      webcam.externalId = externalId;
-    }
-    if (isDisabled !== undefined) {
-      webcam.isDisabled = isDisabled;
-    }
-
-    try {
-      await webcam.save();
-      const updated = webcam.toObject();
-      res.json(updated);
-    } catch (err) {
-      res.status(500).json(err);
-    }
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
   }
-);
 
-router.delete(
-  '/:id',
-  async (req: Request<IdParams, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    const { id } = req.params;
-
-    if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const webcam = await Webcam.findOne({ _id: new ObjectId(id) }).lean();
-    if (!webcam) {
-      res.sendStatus(404);
-      return;
-    }
-
-    logger.info(`Webcam deleted by ${user.username}: ${webcam.name} - ${id}`, {
-      service: 'admin'
-    });
-
-    await Webcam.deleteOne({ _id: new ObjectId(id) });
-    res.sendStatus(204);
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
   }
-);
+
+  const webcam = await Webcam.findOne({ _id: new ObjectId(id) });
+  if (!webcam) {
+    res.sendStatus(404);
+    return;
+  }
+
+  const { __v, name, type, coordinates, externalLink, externalId, isDisabled } =
+    req.body as PatchWebcamBody;
+  if (__v == null) {
+    res.sendStatus(400);
+    return;
+  }
+  if (webcam.__v !== __v) {
+    res.sendStatus(409);
+    return;
+  }
+
+  logger.info(`Webcam ${id} patched by ${user.username}: ${webcam.name}`, {
+    service: 'admin'
+  });
+
+  if (name !== undefined) {
+    webcam.name = name;
+  }
+  if (type !== undefined) {
+    webcam.type = type;
+  }
+  if (coordinates !== undefined) {
+    webcam.location = { type: 'Point', coordinates };
+  }
+  if (externalLink !== undefined) {
+    webcam.externalLink = externalLink;
+  }
+  if (externalId !== undefined) {
+    webcam.externalId = externalId;
+  }
+  if (isDisabled !== undefined) {
+    webcam.isDisabled = isDisabled;
+  }
+
+  try {
+    await webcam.save();
+    const updated = webcam.toObject();
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json(err);
+  }
+});
+
+router.delete('/:id', async (req: Request<IdParams, unknown, unknown>, res: Response) => {
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
+  }
+
+  const { id } = req.params;
+
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
+  }
+
+  const webcam = await Webcam.findOne({ _id: new ObjectId(id) }).lean();
+  if (!webcam) {
+    res.sendStatus(404);
+    return;
+  }
+
+  logger.info(`Webcam deleted by ${user.username}: ${webcam.name} - ${id}`, {
+    service: 'admin'
+  });
+
+  await Webcam.deleteOne({ _id: new ObjectId(id) });
+  res.sendStatus(204);
+});
 
 router.get('/:id/images', async (req: Request<IdParams>, res: Response) => {
   const { id } = req.params;

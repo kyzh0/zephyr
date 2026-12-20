@@ -1,13 +1,13 @@
 import express, { type Request, type Response } from 'express';
 import { ObjectId } from 'mongodb';
 
-import { Client, User, logger } from '@zephyr/shared';
+import { Client, logger } from '@zephyr/shared';
+import { authenticateAdmin } from '../lib/adminAuth';
 
 const router = express.Router();
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type ApiKeyQuery = { key?: string };
 type IdParams = { id: string };
 
 type CreateClientBody = {
@@ -25,27 +25,21 @@ type PatchClientBody = {
   monthlyLimit?: number;
 };
 
-router.get(
-  '/',
-  async (req: Request<Record<string, never>, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    const clients = await Client.find().lean();
-    res.json(clients);
+router.get('/', async (req: Request<Record<string, never>, unknown, unknown>, res: Response) => {
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
   }
-);
+
+  const clients = await Client.find().lean();
+  res.json(clients);
+});
 
 router.post(
   '/',
-  async (
-    req: Request<Record<string, never>, unknown, CreateClientBody, ApiKeyQuery>,
-    res: Response
-  ) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<Record<string, never>, unknown, CreateClientBody>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -86,8 +80,8 @@ router.post(
   }
 );
 
-router.get('/:id', async (req: Request<IdParams, unknown, unknown, ApiKeyQuery>, res: Response) => {
-  const user = await User.findOne({ key: req.query.key }).lean();
+router.get('/:id', async (req: Request<IdParams, unknown, unknown>, res: Response) => {
+  const user = authenticateAdmin(req);
   if (!user) {
     res.sendStatus(401);
     return;
@@ -109,95 +103,89 @@ router.get('/:id', async (req: Request<IdParams, unknown, unknown, ApiKeyQuery>,
   res.json(client);
 });
 
-router.patch(
-  '/:id',
-  async (req: Request<IdParams, unknown, PatchClientBody, ApiKeyQuery>, res: Response) => {
-    const { id } = req.params;
+router.patch('/:id', async (req: Request<IdParams, unknown, PatchClientBody>, res: Response) => {
+  const { id } = req.params;
 
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const client = await Client.findOne({ _id: new ObjectId(id) });
-    if (!client) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const { __v, name, email, apiKey, monthlyLimit } = req.body;
-    if (__v == null) {
-      res.sendStatus(400);
-      return;
-    }
-    if (client.__v !== __v) {
-      res.sendStatus(409);
-      return;
-    }
-
-    logger.info(`Client ${id} patched by ${user.username}: ${client.name}`, { service: 'admin' });
-
-    if (name !== undefined) {
-      client.name = name;
-    }
-    if (email !== undefined) {
-      if (email && !EMAIL_RE.test(email)) {
-        res.status(400).json({ error: 'Invalid email address' });
-        return;
-      }
-      client.email = email || undefined;
-    }
-    if (apiKey !== undefined) {
-      client.apiKey = apiKey;
-    }
-    if (monthlyLimit !== undefined) {
-      client.monthlyLimit = monthlyLimit;
-    }
-
-    try {
-      await client.save();
-      res.json(client.toObject());
-    } catch (err) {
-      res.status(500).json(err);
-    }
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
   }
-);
 
-router.delete(
-  '/:id',
-  async (req: Request<IdParams, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    const { id } = req.params;
-
-    if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const client = await Client.findOne({ _id: new ObjectId(id) }).lean();
-    if (!client) {
-      res.sendStatus(404);
-      return;
-    }
-
-    logger.info(`Client deleted by ${user.username}: ${client.name} - ${id}`, {
-      service: 'admin'
-    });
-
-    await Client.deleteOne({ _id: new ObjectId(id) });
-    res.sendStatus(204);
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
   }
-);
+
+  const client = await Client.findOne({ _id: new ObjectId(id) });
+  if (!client) {
+    res.sendStatus(404);
+    return;
+  }
+
+  const { __v, name, email, apiKey, monthlyLimit } = req.body;
+  if (__v == null) {
+    res.sendStatus(400);
+    return;
+  }
+  if (client.__v !== __v) {
+    res.sendStatus(409);
+    return;
+  }
+
+  logger.info(`Client ${id} patched by ${user.username}: ${client.name}`, { service: 'admin' });
+
+  if (name !== undefined) {
+    client.name = name;
+  }
+  if (email !== undefined) {
+    if (email && !EMAIL_RE.test(email)) {
+      res.status(400).json({ error: 'Invalid email address' });
+      return;
+    }
+    client.email = email || undefined;
+  }
+  if (apiKey !== undefined) {
+    client.apiKey = apiKey;
+  }
+  if (monthlyLimit !== undefined) {
+    client.monthlyLimit = monthlyLimit;
+  }
+
+  try {
+    await client.save();
+    res.json(client.toObject());
+  } catch (err) {
+    res.status(500).json(err);
+  }
+});
+
+router.delete('/:id', async (req: Request<IdParams, unknown, unknown>, res: Response) => {
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
+  }
+
+  const { id } = req.params;
+
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
+  }
+
+  const client = await Client.findOne({ _id: new ObjectId(id) }).lean();
+  if (!client) {
+    res.sendStatus(404);
+    return;
+  }
+
+  logger.info(`Client deleted by ${user.username}: ${client.name} - ${id}`, {
+    service: 'admin'
+  });
+
+  await Client.deleteOne({ _id: new ObjectId(id) });
+  res.sendStatus(204);
+});
 
 export default router;

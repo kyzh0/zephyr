@@ -201,6 +201,7 @@ jobs:
             MONGO_LOCAL_PORT=${{ vars.MONGO_LOCAL_PORT }}
             MONGO_DOCKER_PORT=${{ vars.MONGO_DOCKER_PORT }}
             DB_CONNECTION_STRING=${{ secrets.DB_CONNECTION_STRING }}
+            ADMIN_TOKEN_SECRET=${{ secrets.ADMIN_TOKEN_SECRET }}
 
             API_PORT=${{ vars.API_PORT }}
             MCP_PORT=${{ vars.MCP_PORT }}

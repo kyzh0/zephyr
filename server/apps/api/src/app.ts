@@ -13,13 +13,18 @@ import donationRoute from './routes/donationRoute';
 import pushRoute from './routes/pushRoute';
 import clientRoute from './routes/clientRoute';
 import ingestRoute from './routes/ingestRoute';
+import { assertAdminAuthConfigured } from './lib/adminAuth';
 
 const { NODE_ENV } = process.env;
 if (NODE_ENV !== 'production' && NODE_ENV !== 'staging') {
   dotenv.config();
 }
 
+assertAdminAuthConfigured();
+
 const app = express();
+// behind a single caddy reverse proxy, needed so rate limiting sees the real client IP
+app.set('trust proxy', 1);
 app.use(
   cors({ origin: [/^https:\/\/([a-z0-9-]+\.)*zephyrapp\.nz$/, /^http(s)?:\/\/localhost:\d{4}$/] })
 );

@@ -8,7 +8,6 @@ import { randomUUID } from 'crypto';
 import sharp from 'sharp';
 
 import {
-  User,
   Landing,
   LandingDoc,
   type LandingAttrs,
@@ -16,6 +15,7 @@ import {
   isValidLonLat,
   logger
 } from '@zephyr/shared';
+import { authenticateAdmin } from '../lib/adminAuth';
 
 const PUBLIC_DIR = process.env.PUBLIC_DIR
   ? path.resolve(process.env.PUBLIC_DIR)
@@ -23,7 +23,6 @@ const PUBLIC_DIR = process.env.PUBLIC_DIR
 
 const router = express.Router();
 
-type ApiKeyQuery = { key?: string };
 type IncludeDisabledQuery = { includeDisabled?: string };
 type IdParams = { id: string };
 type ImageParams = { id: string; filename: string };
@@ -58,11 +57,8 @@ router.get(
 // add landing
 router.post(
   '/',
-  async (
-    req: Request<Record<string, never>, unknown, LandingAttrs, ApiKeyQuery>,
-    res: Response
-  ) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<Record<string, never>, unknown, LandingAttrs>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -136,123 +132,117 @@ router.get('/:id', async (req: Request<IdParams>, res: Response) => {
 });
 
 // update landing
-router.put(
-  '/:id',
-  async (req: Request<IdParams, unknown, WithId<LandingAttrs>, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    const { id } = req.params;
-    const {
-      _id,
-      __v,
-      name,
-      location,
-      elevation,
-      isDisabled,
-      description,
-      mandatoryNotices,
-      hazards,
-      siteGuideUrl
-    } = req.body;
-
-    if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
-      return;
-    }
-    if (_id && _id.toString() !== id) {
-      res.sendStatus(400);
-      return;
-    }
-
-    const landing = await Landing.findOne({ _id: new ObjectId(id) });
-    if (!landing) {
-      res.sendStatus(404);
-      return;
-    }
-    if (__v == null) {
-      res.sendStatus(400);
-      return;
-    }
-    if (landing.__v !== __v) {
-      res.sendStatus(409);
-      return;
-    }
-
-    if (!name) {
-      res.status(400).json({ error: 'Landing name is required' });
-      return;
-    }
-
-    if (!location || !isValidLonLat(location.coordinates)) {
-      res.status(400).json({ error: 'Location is not valid' });
-      return;
-    }
-
-    if (elevation == null) {
-      res.status(400).json({ error: 'Elevation is required' });
-      return;
-    }
-
-    logger.info(`Landing ${id} updated by ${user.username}: ${name}`, { service: 'admin' });
-
-    landing.name = name;
-    landing.location = location;
-    landing.elevation = elevation;
-    landing.isDisabled = isDisabled;
-    landing.description = description;
-    landing.mandatoryNotices = mandatoryNotices;
-    landing.hazards = hazards;
-    landing.siteGuideUrl = siteGuideUrl;
-
-    try {
-      await landing.save();
-      res.json(landing);
-    } catch (err) {
-      res.status(500).json(err);
-    }
+router.put('/:id', async (req: Request<IdParams, unknown, WithId<LandingAttrs>>, res: Response) => {
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
   }
-);
+
+  const { id } = req.params;
+  const {
+    _id,
+    __v,
+    name,
+    location,
+    elevation,
+    isDisabled,
+    description,
+    mandatoryNotices,
+    hazards,
+    siteGuideUrl
+  } = req.body;
+
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
+  }
+  if (_id && _id.toString() !== id) {
+    res.sendStatus(400);
+    return;
+  }
+
+  const landing = await Landing.findOne({ _id: new ObjectId(id) });
+  if (!landing) {
+    res.sendStatus(404);
+    return;
+  }
+  if (__v == null) {
+    res.sendStatus(400);
+    return;
+  }
+  if (landing.__v !== __v) {
+    res.sendStatus(409);
+    return;
+  }
+
+  if (!name) {
+    res.status(400).json({ error: 'Landing name is required' });
+    return;
+  }
+
+  if (!location || !isValidLonLat(location.coordinates)) {
+    res.status(400).json({ error: 'Location is not valid' });
+    return;
+  }
+
+  if (elevation == null) {
+    res.status(400).json({ error: 'Elevation is required' });
+    return;
+  }
+
+  logger.info(`Landing ${id} updated by ${user.username}: ${name}`, { service: 'admin' });
+
+  landing.name = name;
+  landing.location = location;
+  landing.elevation = elevation;
+  landing.isDisabled = isDisabled;
+  landing.description = description;
+  landing.mandatoryNotices = mandatoryNotices;
+  landing.hazards = hazards;
+  landing.siteGuideUrl = siteGuideUrl;
+
+  try {
+    await landing.save();
+    res.json(landing);
+  } catch (err) {
+    res.status(500).json(err);
+  }
+});
 
 // delete landing
-router.delete(
-  '/:id',
-  async (req: Request<IdParams, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    const { id } = req.params;
-
-    if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const s = await Landing.findOne({ _id: new ObjectId(id) }).lean();
-    if (!s) {
-      res.sendStatus(404);
-      return;
-    }
-
-    logger.info(`Landing deleted by ${user.username}: ${s.name} - ${id}`, { service: 'admin' });
-
-    await Landing.deleteOne({ _id: new ObjectId(id) });
-    res.sendStatus(204);
+router.delete('/:id', async (req: Request<IdParams, unknown, unknown>, res: Response) => {
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
   }
-);
+
+  const { id } = req.params;
+
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
+  }
+
+  const s = await Landing.findOne({ _id: new ObjectId(id) }).lean();
+  if (!s) {
+    res.sendStatus(404);
+    return;
+  }
+
+  logger.info(`Landing deleted by ${user.username}: ${s.name} - ${id}`, { service: 'admin' });
+
+  await Landing.deleteOne({ _id: new ObjectId(id) });
+  res.sendStatus(204);
+});
 
 // upload image
 router.post(
   '/:id/images',
   upload.single('file'),
-  async (req: Request<IdParams, unknown, { caption?: string }, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<IdParams, unknown, { caption?: string }>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -303,8 +293,8 @@ router.post(
 // delete image
 router.delete(
   '/:id/images/:filename',
-  async (req: Request<ImageParams, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<ImageParams, unknown, unknown>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -354,8 +344,8 @@ router.delete(
 // update image caption
 router.patch(
   '/:id/images/:filename',
-  async (req: Request<ImageParams, unknown, { caption: string }, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<ImageParams, unknown, { caption: string }>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;

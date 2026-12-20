@@ -1,5 +1,5 @@
 import type { Landing } from '@/models/landing.model';
-import { getKeyQueryThrowIfInvalid, throwIfNotOk } from './api-error';
+import { authFetch, throwIfNotOk } from './api-error';
 
 export async function getLandingById(id: string): Promise<Landing> {
   const res = await fetch(`${import.meta.env.VITE_API_PREFIX}/landings/${id}`);
@@ -16,40 +16,31 @@ export async function listLandings(includeDisabled?: boolean): Promise<Landing[]
 }
 
 export async function addLanding(landing: Partial<Landing>): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/landings?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(landing)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/landings`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(landing)
+  });
   await throwIfNotOk(res);
 }
 
 export async function updateLanding(id: string, updates: Partial<Landing>): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/landings/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(updates)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/landings/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(updates)
+  });
   await throwIfNotOk(res);
 }
 
 export async function deleteLanding(id: string): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/landings/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'DELETE'
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/landings/${id}`, {
+    method: 'DELETE'
+  });
   await throwIfNotOk(res);
 }
 
@@ -57,16 +48,16 @@ export async function uploadLandingImage(id: string, file: File, caption: string
   const body = new FormData();
   body.append('file', file);
   body.append('caption', caption);
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/landings/${id}/images?${getKeyQueryThrowIfInvalid()}`,
-    { method: 'POST', body }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/landings/${id}/images`, {
+    method: 'POST',
+    body
+  });
   await throwIfNotOk(res);
 }
 
 export async function deleteLandingImage(id: string, filename: string): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/landings/${id}/images/${filename}?${getKeyQueryThrowIfInvalid()}`,
+  const res = await authFetch(
+    `${import.meta.env.VITE_API_PREFIX}/landings/${id}/images/${filename}`,
     { method: 'DELETE' }
   );
   await throwIfNotOk(res);
@@ -77,8 +68,8 @@ export async function updateLandingImageCaption(
   filename: string,
   caption: string
 ): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/landings/${id}/images/${filename}?${getKeyQueryThrowIfInvalid()}`,
+  const res = await authFetch(
+    `${import.meta.env.VITE_API_PREFIX}/landings/${id}/images/${filename}`,
     {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },

@@ -5,14 +5,13 @@ import {
   Donation,
   DonationDoc,
   DONATION_REGIONS,
-  User,
   logger,
   type DonationRegion
 } from '@zephyr/shared';
+import { authenticateAdmin } from '../lib/adminAuth';
 
 const router = express.Router();
 
-type ApiKeyQuery = { key?: string };
 type IdParams = { id: string };
 
 type LeaderboardQuery = { limit?: string };
@@ -69,27 +68,21 @@ router.get(
 );
 
 // List all donation records (admin)
-router.get(
-  '/',
-  async (req: Request<Record<string, never>, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    const rows = await Donation.find().sort({ donatedAt: -1 }).lean();
-    res.json(rows);
+router.get('/', async (req: Request<Record<string, never>, unknown, unknown>, res: Response) => {
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
   }
-);
+
+  const rows = await Donation.find().sort({ donatedAt: -1 }).lean();
+  res.json(rows);
+});
 
 router.post(
   '/',
-  async (
-    req: Request<Record<string, never>, unknown, CreateDonationBody, ApiKeyQuery>,
-    res: Response
-  ) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
+  async (req: Request<Record<string, never>, unknown, CreateDonationBody>, res: Response) => {
+    const user = authenticateAdmin(req);
     if (!user) {
       res.sendStatus(401);
       return;
@@ -141,35 +134,32 @@ router.post(
   }
 );
 
-router.delete(
-  '/:id',
-  async (req: Request<IdParams, unknown, unknown, ApiKeyQuery>, res: Response) => {
-    const user = await User.findOne({ key: req.query.key }).lean();
-    if (!user) {
-      res.sendStatus(401);
-      return;
-    }
-
-    const { id } = req.params;
-
-    if (!ObjectId.isValid(id)) {
-      res.sendStatus(404);
-      return;
-    }
-
-    const row = await Donation.findOne({ _id: new ObjectId(id) }).lean();
-    if (!row) {
-      res.sendStatus(404);
-      return;
-    }
-
-    logger.info(`Donation deleted by ${user.username}: ${row.donorName} - ${id}`, {
-      service: 'admin'
-    });
-
-    await Donation.deleteOne({ _id: new ObjectId(id) });
-    res.sendStatus(204);
+router.delete('/:id', async (req: Request<IdParams, unknown, unknown>, res: Response) => {
+  const user = authenticateAdmin(req);
+  if (!user) {
+    res.sendStatus(401);
+    return;
   }
-);
+
+  const { id } = req.params;
+
+  if (!ObjectId.isValid(id)) {
+    res.sendStatus(404);
+    return;
+  }
+
+  const row = await Donation.findOne({ _id: new ObjectId(id) }).lean();
+  if (!row) {
+    res.sendStatus(404);
+    return;
+  }
+
+  logger.info(`Donation deleted by ${user.username}: ${row.donorName} - ${id}`, {
+    service: 'admin'
+  });
+
+  await Donation.deleteOne({ _id: new ObjectId(id) });
+  res.sendStatus(204);
+});
 
 export default router;

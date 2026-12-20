@@ -26,6 +26,7 @@ import { AdminDonationsPanel } from '@/pages/AdminDonationsPanel';
 
 import { getMinutesAgo } from '@/lib/utils';
 import { useStations, useWebcams, useSites, useLandings, useSoundings, useClients } from '@/hooks';
+import { ADMIN_TOKEN_KEY } from '@/services/api-error';
 
 function getLastThreeMonths(): string[] {
   const now = new Date();
@@ -167,7 +168,7 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
   }, [clients, clientSearch]);
 
   const handleSignOut = () => {
-    sessionStorage.removeItem('adminKey');
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     navigate('/', { replace: true });
   };
 

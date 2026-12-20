@@ -1,18 +1,14 @@
 import type { Client } from '@/models/client.model';
-import { getKeyQueryThrowIfInvalid, throwIfNotOk } from './api-error';
+import { authFetch, throwIfNotOk } from './api-error';
 
 export async function getClientById(id: string): Promise<Client> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/clients/${id}?${getKeyQueryThrowIfInvalid()}`
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/clients/${id}`);
   await throwIfNotOk(res);
   return (await res.json()) as Client;
 }
 
 export async function listClients(): Promise<Client[]> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/clients?${getKeyQueryThrowIfInvalid()}`
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/clients`);
   await throwIfNotOk(res);
   return (await res.json()) as Client[];
 }
@@ -23,33 +19,26 @@ export async function addClient(client: {
   apiKey: string;
   monthlyLimit: number;
 }): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/clients?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(client)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/clients`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(client)
+  });
   await throwIfNotOk(res);
 }
 
 export async function deleteClient(id: string): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/clients/${id}?${getKeyQueryThrowIfInvalid()}`,
-    { method: 'DELETE' }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/clients/${id}`, {
+    method: 'DELETE'
+  });
   await throwIfNotOk(res);
 }
 
 export async function patchClient(id: string, updates: Partial<Client>): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/clients/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updates)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/clients/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates)
+  });
   await throwIfNotOk(res);
 }

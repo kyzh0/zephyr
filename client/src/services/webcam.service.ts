@@ -1,5 +1,5 @@
 import type { Webcam, WebcamImage } from '@/models/webcam.model';
-import { getKeyQueryThrowIfInvalid, throwIfNotOk } from './api-error';
+import { authFetch, throwIfNotOk } from './api-error';
 
 export async function getWebcamById(id: string): Promise<Webcam> {
   const res = await fetch(`${import.meta.env.VITE_API_PREFIX}/webcams/${id}`);
@@ -24,26 +24,20 @@ export async function loadWebcamImages(id: string): Promise<WebcamImage[]> {
 }
 
 export async function addWebcam(webcam: Partial<Webcam>): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/webcams?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(webcam)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/webcams`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(webcam)
+  });
   await throwIfNotOk(res);
 }
 
 export async function deleteWebcam(id: string): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/webcams/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'DELETE'
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/webcams/${id}`, {
+    method: 'DELETE'
+  });
   await throwIfNotOk(res);
 }
 
@@ -59,15 +53,12 @@ export async function patchWebcam(
     isDisabled?: boolean;
   }
 ): Promise<void> {
-  const res = await fetch(
-    `${import.meta.env.VITE_API_PREFIX}/webcams/${id}?${getKeyQueryThrowIfInvalid()}`,
-    {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(updates)
-    }
-  );
+  const res = await authFetch(`${import.meta.env.VITE_API_PREFIX}/webcams/${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(updates)
+  });
   await throwIfNotOk(res);
 }
