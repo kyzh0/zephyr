@@ -163,7 +163,12 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
     if (!clientSearch.trim()) return [...clients].sort((a, b) => a.name.localeCompare(b.name));
     const query = clientSearch.toLowerCase();
     return [...clients]
-      .filter((c) => c.name.toLowerCase().includes(query) || c.email?.toLowerCase().includes(query))
+      .filter(
+        (c) =>
+          c.name.toLowerCase().includes(query) ||
+          (c.email ?? '').toLowerCase().includes(query) ||
+          (c.note ?? '').toLowerCase().includes(query)
+      )
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [clients, clientSearch]);
 
@@ -638,6 +643,7 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
+                    <TableHead>Note</TableHead>
                     {clientMonths.map((m) => (
                       <TableHead key={m} className="w-28 text-right">
                         {formatMonthLabel(m)}
@@ -649,7 +655,7 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
                   {clientsLoading ? (
                     <TableRow>
                       <TableCell
-                        colSpan={clientMonths.length + 2}
+                        colSpan={clientMonths.length + 3}
                         className="text-muted-foreground"
                       >
                         Loading...
@@ -658,7 +664,7 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
                   ) : !filteredClients.length ? (
                     <TableRow>
                       <TableCell
-                        colSpan={clientMonths.length + 2}
+                        colSpan={clientMonths.length + 3}
                         className="text-muted-foreground"
                       >
                         No clients found
@@ -674,6 +680,12 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
                         <TableCell className="font-medium">{client.name}</TableCell>
                         <TableCell className="text-muted-foreground">
                           {client.email ?? '—'}
+                        </TableCell>
+                        <TableCell
+                          className="max-w-48 truncate text-muted-foreground"
+                          title={client.note}
+                        >
+                          {client.note ?? '—'}
                         </TableCell>
                         {clientMonths.map((m) => {
                           const entry = client.usage?.find((u) => u.month === m);

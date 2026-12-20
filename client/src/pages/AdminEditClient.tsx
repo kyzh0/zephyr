@@ -34,6 +34,7 @@ import { useClient, useUpdateClient, useDeleteClient } from '@/hooks';
 const formSchema = z.object({
   name: z.string().min(1, 'Required'),
   email: z.union([z.string().email('Invalid email'), z.literal('')]),
+  note: z.string().max(1000, 'Max 1000 characters'),
   apiKey: z.string().min(1, 'Required'),
   monthlyLimit: z.number().int().min(0, 'Must be a non-negative integer')
 });
@@ -71,6 +72,7 @@ export default function AdminEditClient() {
           __v: client.__v,
           name: values.name,
           email: values.email,
+          note: values.note,
           apiKey: values.apiKey,
           monthlyLimit: values.monthlyLimit
         }
@@ -159,6 +161,7 @@ function ClientForm({
     defaultValues: {
       name: client.name,
       email: client.email ?? '',
+      note: client.note ?? '',
       apiKey: client.apiKey,
       monthlyLimit: client.monthlyLimit
     }
@@ -189,6 +192,20 @@ function ClientForm({
               <FormLabel>Email</FormLabel>
               <FormControl>
                 <Input {...field} type="email" placeholder="Optional" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="note"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Note</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="Optional" maxLength={1000} />
               </FormControl>
               <FormMessage />
             </FormItem>

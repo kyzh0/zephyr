@@ -7,6 +7,7 @@ export interface Client {
   _id: string;
   name: string;
   email?: string;
+  note?: string;
   apiKey: string;
   monthlyLimit: number;
   usage: ClientUsage[];

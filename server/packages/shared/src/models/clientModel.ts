@@ -8,6 +8,7 @@ export type ClientUsage = {
 export type ClientAttrs = {
   name: string;
   email?: string;
+  note?: string;
   apiKey: string;
   monthlyLimit: number;
   usage: ClientUsage[];
@@ -19,6 +20,7 @@ const clientSchema = new mongoose.Schema<ClientAttrs>(
   {
     name: { type: String, required: true },
     email: { type: String, trim: true },
+    note: { type: String, trim: true, maxlength: 1000 },
     apiKey: { type: String, required: true, unique: true },
     monthlyLimit: { type: Number, required: true },
     usage: [

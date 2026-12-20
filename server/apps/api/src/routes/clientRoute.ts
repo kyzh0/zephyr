@@ -6,6 +6,7 @@ import { authenticateAdmin } from '../lib/adminAuth';
 
 const router = express.Router();
 
+const MAX_NOTE_LENGTH = 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type IdParams = { id: string };
@@ -13,6 +14,7 @@ type IdParams = { id: string };
 type CreateClientBody = {
   name: string;
   email?: string;
+  note?: string;
   apiKey: string;
   monthlyLimit: number;
 };
@@ -21,6 +23,7 @@ type PatchClientBody = {
   __v?: number;
   name?: string;
   email?: string;
+  note?: string;
   apiKey?: string;
   monthlyLimit?: number;
 };
@@ -45,7 +48,7 @@ router.post(
       return;
     }
 
-    const { name, email, apiKey, monthlyLimit } = req.body;
+    const { name, email, note, apiKey, monthlyLimit } = req.body;
 
     if (!name) {
       res.status(400).json({ error: 'Client name is required' });
@@ -53,6 +56,10 @@ router.post(
     }
     if (email && !EMAIL_RE.test(email)) {
       res.status(400).json({ error: 'Invalid email address' });
+      return;
+    }
+    if (note != null && (typeof note !== 'string' || note.length > MAX_NOTE_LENGTH)) {
+      res.status(400).json({ error: `Note must be at most ${MAX_NOTE_LENGTH} characters` });
       return;
     }
     if (!apiKey) {
@@ -68,7 +75,14 @@ router.post(
       service: 'admin'
     });
 
-    const client = new Client({ name, email: email || undefined, apiKey, monthlyLimit, usage: [] });
+    const client = new Client({
+      name,
+      email: email || undefined,
+      note: note || undefined,
+      apiKey,
+      monthlyLimit,
+      usage: []
+    });
 
     try {
       await client.save();
@@ -123,7 +137,7 @@ router.patch('/:id', async (req: Request<IdParams, unknown, PatchClientBody>, re
     return;
   }
 
-  const { __v, name, email, apiKey, monthlyLimit } = req.body;
+  const { __v, name, email, note, apiKey, monthlyLimit } = req.body;
   if (__v == null) {
     res.sendStatus(400);
     return;
@@ -144,6 +158,13 @@ router.patch('/:id', async (req: Request<IdParams, unknown, PatchClientBody>, re
       return;
     }
     client.email = email || undefined;
+  }
+  if (note !== undefined) {
+    if (note !== null && (typeof note !== 'string' || note.length > MAX_NOTE_LENGTH)) {
+      res.status(400).json({ error: `Note must be at most ${MAX_NOTE_LENGTH} characters` });
+      return;
+    }
+    client.note = note || undefined;
   }
   if (apiKey !== undefined) {
     client.apiKey = apiKey;
