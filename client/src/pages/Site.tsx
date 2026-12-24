@@ -41,6 +41,7 @@ import {
 
 import { getButtonStyle, getIconStyle } from '@/lib/utils';
 import { ApiError } from '@/services/api-error';
+import { useDetailClose } from '@/hooks/useDetailClose';
 import { useAppStore } from '@/store';
 import { useIsMobile, useNearbyWebcams, useNearbyStations, useSite } from '@/hooks';
 
@@ -50,6 +51,7 @@ const isStandalone =
 export default function Site() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const closeDetails = useDetailClose();
   const isMobile = useIsMobile();
   const flyingMode = useAppStore((s) => s.flyingMode);
   const [webcamsOpen, setWebcamsOpen] = useState(false);
@@ -323,7 +325,9 @@ export default function Site() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+              autoFocus
+              aria-label="Close details and return to map"
+              onClick={closeDetails}
               className={getButtonStyle(flyingMode)}
             >
               <ArrowLeft className={getIconStyle(flyingMode)} />
@@ -349,6 +353,7 @@ export default function Site() {
           <Button
             variant="secondary"
             size="icon"
+            aria-label="Copy link"
             className="fixed bottom-5 left-5 rounded-full shadow-md z-20"
             onClick={() => {
               navigator.clipboard.writeText(window.location.href);
@@ -364,12 +369,9 @@ export default function Site() {
 
   // Desktop: Dialog overlay
   return (
-    <Dialog open onOpenChange={() => navigate('/')}>
+    <Dialog open onOpenChange={closeDetails}>
       {site && <SEO title={site.name} description={siteDescription} path={`/sites/${id}`} />}
-      <DialogContent
-        className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-      >
+      <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none">
         <DialogHeader className="pb-2">
           <DialogTitle className="text-center mb-3">
             <div className="flex w-full justify-center items-center">

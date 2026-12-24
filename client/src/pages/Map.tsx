@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 import SEO from '@/components/SEO';
 import { MapControlButtons, MAP_OVERLAYS, MAP_VIEW_MODES } from '@/components/map';
 
 import { useMapStore } from '@/store';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import {
   useMapInstance,
   useMapControls,
@@ -23,6 +24,26 @@ export default function Map() {
   const historyOffset = useMapStore((s) => s.historyOffset);
   const stationElevationFilter = useMapStore((s) => s.stationElevationFilter);
   const isHistoricData = historyOffset < 0;
+
+  const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+  const isMobile = useIsMobile();
+  const isFullScreenDetail = isMobile && /^\/(stations|sites|landings)\//.test(pathname);
+
+  useEffect(() => {
+    const returningFromDetail =
+      pathname === '/' &&
+      /^\/(stations|sites|landings|webcams|soundings)\//.test(previousPath.current);
+    previousPath.current = pathname;
+    if (!returningFromDetail) return;
+    const frame = requestAnimationFrame(() => {
+      const target =
+        document.querySelector<HTMLElement>('[aria-label="Search map"]:not(:disabled)') ??
+        document.querySelector<HTMLElement>('[aria-label="Exit flying mode"]');
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pathname]);
 
   const mapContainer = useRef<HTMLDivElement>(null);
 
@@ -117,9 +138,10 @@ export default function Map() {
         <div className="absolute inset-0 border-4 border-red-500 pointer-events-none z-40" />
       )}
 
-      <MapControlButtons {...handlers} />
-
-      <div ref={mapContainer} className="w-full h-full" />
+      <div className="contents" inert={isFullScreenDetail}>
+        <MapControlButtons {...handlers} />
+        <div ref={mapContainer} className="w-full h-full" />
+      </div>
       <Outlet />
     </div>
   );

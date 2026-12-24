@@ -75,7 +75,7 @@ export function useSiteMarkers({
       });
       el.addEventListener('click', () => {
         popup.remove();
-        navigate(`/sites/${dbId}`);
+        navigate(`/sites/${dbId}`, { state: { fromMap: true } });
       });
 
       return { marker: el, popup };

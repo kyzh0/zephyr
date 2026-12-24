@@ -14,11 +14,13 @@ import { ImageCarousel, DIALOG_SIZING_VARS } from '@/components/ui/image-carouse
 import { Skeleton } from '@/components/ui/skeleton';
 
 import { ApiError } from '@/services/api-error';
+import { useDetailClose } from '@/hooks/useDetailClose';
 import { useSounding, useIsMobile, useIsPortrait } from '@/hooks';
 
 export default function Sounding() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const closeDetails = useDetailClose();
   const { sounding, error } = useSounding(id);
   const isMobile = useIsMobile();
   const isPortrait = useIsPortrait();
@@ -56,7 +58,7 @@ export default function Sounding() {
     : '';
 
   return (
-    <Dialog open onOpenChange={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}>
+    <Dialog open onOpenChange={closeDetails}>
       {sounding && (
         <SEO
           title={`${sounding.name} Sounding`}
@@ -66,7 +68,6 @@ export default function Sounding() {
       )}
       <DialogContent
         className={`w-fit max-w-[95vw] sm:max-w-[95vw] max-h-[95dvh] p-2 sm:p-6 gap-2 flex flex-col focus:outline-none ${DIALOG_SIZING_VARS}`}
-        onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DialogHeader>
           <DialogTitle className="text-center text-base sm:text-lg">

@@ -34,6 +34,7 @@ import {
 
 import { getButtonStyle, getIconStyle } from '@/lib/utils';
 import { ApiError } from '@/services/api-error';
+import { useDetailClose } from '@/hooks/useDetailClose';
 import { useIsMobile, useLanding } from '@/hooks';
 import { useAppStore } from '@/store';
 
@@ -43,6 +44,7 @@ const isStandalone =
 export default function Landing() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const closeDetails = useDetailClose();
   const isMobile = useIsMobile();
   const flyingMode = useAppStore((s) => s.flyingMode);
 
@@ -180,7 +182,9 @@ export default function Landing() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+              autoFocus
+              aria-label="Close details and return to map"
+              onClick={closeDetails}
               className={getButtonStyle(flyingMode)}
             >
               <ArrowLeft className={getIconStyle(flyingMode)} />
@@ -200,6 +204,7 @@ export default function Landing() {
           <Button
             variant="secondary"
             size="icon"
+            aria-label="Copy link"
             className="fixed bottom-5 left-5 rounded-full shadow-md z-20"
             onClick={() => {
               navigator.clipboard.writeText(window.location.href);
@@ -215,14 +220,11 @@ export default function Landing() {
 
   // Desktop: Dialog overlay
   return (
-    <Dialog open onOpenChange={() => navigate('/')}>
+    <Dialog open onOpenChange={closeDetails}>
       {landing && (
         <SEO title={landing.name} description={landingDescription} path={`/landings/${id}`} />
       )}
-      <DialogContent
-        className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-      >
+      <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none">
         <DialogHeader className="pb-2">
           <DialogTitle className="flex w-full text-center justify-center items-center mb-3">
             <PlaneLanding className="mr-8" />

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { formatInTimeZone } from 'date-fns-tz';
+import { formatStationTime, toWindKnots } from '@/lib/weather-format';
 
 import type { ExtendedStationData } from '@/components/station';
 import type { StationData } from '@/models/station-data.model';
@@ -109,9 +109,9 @@ export function useStationData(
     const extendedData: ExtendedStationData[] = dataQuery.data.map((d) => {
       const extended: ExtendedStationData = {
         ...d,
-        timeLabel: formatInTimeZone(new Date(d.time), 'Pacific/Auckland', 'HH:mm'),
-        windAverageKt: d.windAverage == null ? null : Math.round(d.windAverage / 1.852),
-        windGustKt: d.windGust == null ? null : Math.round(d.windGust / 1.852)
+        timeLabel: formatStationTime(d.time),
+        windAverageKt: toWindKnots(d.windAverage),
+        windGustKt: toWindKnots(d.windGust)
       };
       validBearings.forEach((vb, i) => {
         extended[`validBearings${i}`] = vb;
@@ -179,7 +179,7 @@ function padData(
         windBearing: undefined,
         temperature: undefined,
         _id: stationId,
-        timeLabel: formatInTimeZone(bucketDate, 'Pacific/Auckland', 'HH:mm'),
+        timeLabel: formatStationTime(bucketDate),
         windAverageKt: null,
         windGustKt: null
       });
@@ -292,7 +292,7 @@ function calculateHighResAverages(
       windBearing: bearing ?? undefined,
       temperature: temperature ?? undefined,
       _id: stationId,
-      timeLabel: formatInTimeZone(bucketDate, 'Pacific/Auckland', 'HH:mm'),
+      timeLabel: formatStationTime(bucketDate),
       windAverageKt: avg == null ? null : Math.round(avg / 1.852),
       windGustKt: maxGust == null ? null : Math.round(maxGust / 1.852)
     });

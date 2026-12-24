@@ -10,7 +10,9 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier -w .",
     "preview": "vite preview",
-    "sitemap-update": "node scripts/generate-sitemap.mjs"
+    "sitemap-update": "node scripts/generate-sitemap.mjs",
+    "test": "node --experimental-strip-types --test src/components/map/*.test.mjs src/lib/*.test.mjs",
+    "test:e2e": "VITE_API_PREFIX=https://zephyr-fixtures.invalid VITE_MAPBOX_GL_KEY=pk.fixture.test VITE_MAPBOX_GL_KEY_BACKUP=pk.fixture.test npm run build && playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -61,6 +63,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

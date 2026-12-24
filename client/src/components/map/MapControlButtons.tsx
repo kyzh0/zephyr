@@ -40,6 +40,7 @@ import { Input } from '@/components/ui/input';
 import { HistorySlider } from './HistorySlider';
 import { FilterDialog } from './FilterDialog';
 import { SearchBar } from './SearchBar';
+import { MapIconButton } from './MapIconButton';
 import {
   MAP_OVERLAYS,
   MAP_VIEW_MODES,
@@ -323,7 +324,13 @@ export function MapControlButtons({
             {!isFlyingMode && (
               <Popover open={menuOpen} onOpenChange={setMenuOpen}>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" className={btnClass}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={btnClass}
+                    aria-label={menuOpen ? 'Close map menu' : 'Open map menu'}
+                    aria-expanded={menuOpen}
+                  >
                     <Menu className={`${iconClass} opacity-70`} />
                   </Button>
                 </PopoverTrigger>
@@ -338,6 +345,7 @@ export function MapControlButtons({
                 size="sm"
                 onClick={toggleFlyingMode}
                 className={`${btnClass} bg-background`}
+                aria-label="Exit flying mode"
               >
                 <Undo2 className={`${iconClass} opacity-70`} />
               </Button>
@@ -353,25 +361,29 @@ export function MapControlButtons({
                 }}
                 disabled={isHistoricData}
                 className={`${btnClass} bg-background`}
+                aria-label="Wind alerts"
               >
                 <Bell className={`${iconClass} opacity-70`} />
               </Button>
             )}
-            <Button
+            <MapIconButton
               variant="ghost"
               size="sm"
               onClick={toggleWebcams}
               disabled={isHistoricData}
               className={`${btnClass} bg-background ${showWebcams ? '*:[svg]:stroke-blue-500' : ''}`}
+              label={showWebcams ? 'Hide webcams on map' : 'Show webcams on map'}
+              pressed={showWebcams}
             >
               <Camera className={`${iconClass} opacity-70`} />
-            </Button>
+            </MapIconButton>
             {isFlyingMode && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate('/grid')}
                 className={`${btnClass} bg-background`}
+                aria-label="Grid view of nearby stations"
               >
                 <Grid3X3 className={`${iconClass} opacity-70`} />
               </Button>
@@ -387,6 +399,7 @@ export function MapControlButtons({
                   variant="outline"
                   size="sm"
                   className={btnClass}
+                  aria-label="Help"
                   onClick={() => navigate('/help')}
                 >
                   <HelpCircle className={`${iconClass} opacity-70`} />
@@ -400,6 +413,7 @@ export function MapControlButtons({
                   variant="outline"
                   size="sm"
                   className={btnClass}
+                  aria-label="Donate"
                   onClick={() => navigate('/donate')}
                 >
                   <HandHelping className={`${iconClass} opacity-70`} />
@@ -413,6 +427,7 @@ export function MapControlButtons({
                   variant="outline"
                   size="sm"
                   className={btnClass}
+                  aria-label="Contact"
                   onClick={() => navigate('/contact')}
                 >
                   <Mail className={`${iconClass} opacity-70`} />
@@ -428,6 +443,8 @@ export function MapControlButtons({
                   size="sm"
                   onClick={() => onHistoryChange(isHistoricData ? 0 : -30)}
                   disabled={viewMode === MAP_VIEW_MODES.SITES}
+                  aria-label={historyOffset < 0 ? 'Hide history' : 'Show history'}
+                  aria-pressed={isHistoricData}
                   className={`${btnClass} bg-background ${
                     historyOffset < 0 ? '*:[svg]:stroke-blue-500' : ''
                   }`}
@@ -445,6 +462,7 @@ export function MapControlButtons({
                   onClick={() => navigate('/grid')}
                   disabled={isHistoricData}
                   className={btnClass}
+                  aria-label="Grid view of nearby stations"
                 >
                   <Grid3X3 className={`${iconClass} opacity-70`} />
                 </Button>
@@ -458,6 +476,8 @@ export function MapControlButtons({
                   size="sm"
                   onClick={toggleWebcams}
                   disabled={isHistoricData}
+                  aria-label={showWebcams ? 'Hide webcams on map' : 'Show webcams on map'}
+                  aria-pressed={showWebcams}
                   className={`${btnClass} bg-background ${
                     showWebcams ? '*:[svg]:stroke-blue-500' : ''
                   }`}
@@ -475,6 +495,8 @@ export function MapControlButtons({
                   onClick={toggleSoundings}
                   disabled={isHistoricData}
                   className={`${btnClass} bg-background ${showSoundings ? 'fill-blue-500' : ''}`}
+                  aria-label={showSoundings ? 'Hide soundings on map' : 'Show soundings on map'}
+                  aria-pressed={showSoundings}
                 >
                   <svg viewBox="0 0 18 18" className={`${iconClass} opacity-70`}>
                     <g transform="rotate(-90, 9, 9)">
@@ -557,6 +579,7 @@ export function MapControlButtons({
               size="sm"
               onClick={() => setIsLocating(true)}
               className={btnClass}
+              aria-label="Find my location"
             >
               <LocateFixed
                 className={`${iconClass} opacity-70 ${isLocating ? 'animate-ping' : ''}`}
@@ -577,6 +600,7 @@ export function MapControlButtons({
                   toast.info(`Switched to ${newUnit === WIND_UNITS.KMH ? 'km/h' : 'knots'}`);
                 }}
                 className={`${btnClass} text-xs font-semibold bg-background`}
+                aria-label={`Change unit to ${unit === WIND_UNITS.KT ? 'km/h' : 'knots'}`}
               >
                 {unit === WIND_UNITS.KT ? 'kt' : 'km/h'}
               </Button>
@@ -593,6 +617,7 @@ export function MapControlButtons({
               size="sm"
               onClick={onLayerToggle}
               className={`${btnClass} bg-background`}
+              aria-label="Switch map layer"
             >
               <Layers className={`${iconClass} opacity-70`} />
             </Button>
@@ -622,22 +647,24 @@ export function MapControlButtons({
       {/* Bottom left - Zoom controls (flying mode only) */}
       {isFlyingMode && (
         <div className="absolute bottom-2.5 left-2.5 z-50 flex flex-col gap-1.5">
-          <Button
+          <MapIconButton
             variant="ghost"
             size="sm"
             onClick={onZoomIn}
+            label="Zoom in"
             className={`${btnClass} bg-background`}
           >
             <ZoomIn className={`${iconClass} opacity-70`} />
-          </Button>
-          <Button
+          </MapIconButton>
+          <MapIconButton
             variant="ghost"
             size="sm"
             onClick={onZoomOut}
+            label="Zoom out"
             className={`${btnClass} bg-background`}
           >
             <ZoomOut className={`${iconClass} opacity-70`} />
-          </Button>
+          </MapIconButton>
         </div>
       )}
 
@@ -654,6 +681,7 @@ export function MapControlButtons({
                       size="sm"
                       onClick={toggleMinimizeRecents}
                       className={btnClass}
+                      aria-label="Show recent stations"
                     >
                       <History className={`${iconClass} opacity-70`} />
                     </Button>
@@ -680,7 +708,9 @@ export function MapControlButtons({
                           key={station.id}
                           variant="ghost"
                           size="sm"
-                          onClick={() => navigate(`/stations/${station.id}`)}
+                          onClick={() =>
+                            navigate(`/stations/${station.id}`, { state: { fromMap: true } })
+                          }
                           className="h-7 justify-start text-xs font-normal px-2 truncate"
                         >
                           {displayName}
@@ -701,6 +731,7 @@ export function MapControlButtons({
                   size="sm"
                   onClick={toggleMinimizeFavourites}
                   className={btnClass}
+                  aria-label="Show favourites"
                 >
                   <Heart className={`${iconClass} opacity-70`} />
                 </Button>
@@ -716,6 +747,7 @@ export function MapControlButtons({
                   disabled={favourites.length >= MAX_FAVOURITES || enteringNewFavourite}
                   variant="ghost"
                   size="sm"
+                  aria-label="Add favourite"
                   className={`h-7 cursor-pointer ${favourites.length >= MAX_FAVOURITES || enteringNewFavourite ? '' : 'text-destructive hover:text-destructive'}`}
                   onClick={toggleEnteringNewFavourite}
                 >
@@ -743,6 +775,7 @@ export function MapControlButtons({
                         variant="ghost"
                         size="xs"
                         className="h-7 cursor-pointer text-destructive hover:text-destructive"
+                        aria-label="Cancel adding favourite"
                         onClick={toggleEnteringNewFavourite}
                       >
                         <X />
@@ -761,6 +794,7 @@ export function MapControlButtons({
                         variant="ghost"
                         size="xs"
                         className="h-7 cursor-pointer text-green-500 hover:text-green-500"
+                        aria-label="Save favourite"
                         onClick={saveNewFavourite}
                       >
                         <Check />
@@ -790,6 +824,7 @@ export function MapControlButtons({
                         variant="ghost"
                         size="xs"
                         className="h-7 cursor-pointer text-destructive hover:text-destructive opacity-50"
+                        aria-label={`Remove favourite ${favourite.name}`}
                         onClick={() => removeFavourite(favourite.id)}
                       >
                         <Trash2 className="size-3" />

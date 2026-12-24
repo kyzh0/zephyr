@@ -16,10 +16,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { getWebcamTypeName } from '@/lib/utils';
 import { useWebcamWithImages, useIsMobile, useIsPortrait } from '@/hooks';
 import { ApiError } from '@/services/api-error';
+import { useDetailClose } from '@/hooks/useDetailClose';
 
 export default function Webcam() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const closeDetails = useDetailClose();
   const isMobile = useIsMobile();
   const isPortrait = useIsPortrait();
   const { webcam, images, isStale, error } = useWebcamWithImages(id);
@@ -31,7 +33,7 @@ export default function Webcam() {
   }, [error, navigate]);
 
   return (
-    <Dialog open onOpenChange={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}>
+    <Dialog open onOpenChange={closeDetails}>
       {webcam && (
         <SEO
           title={`${webcam.name} Webcam`}
@@ -41,7 +43,6 @@ export default function Webcam() {
       )}
       <DialogContent
         className={`w-fit max-w-[95vw] sm:max-w-[95vw] max-h-[95dvh] p-2 sm:p-6 gap-2 flex flex-col focus:outline-none ${DIALOG_SIZING_VARS}`}
-        onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DialogHeader>
           <DialogTitle className="text-center text-base sm:text-lg">

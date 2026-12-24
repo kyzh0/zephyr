@@ -374,7 +374,7 @@ export function useStationMarkers({
         sportRef.current,
         (dbId) => {
           popup.remove();
-          void navigate(`/stations/${dbId}`);
+          void navigate(`/stations/${dbId}`, { state: { fromMap: true } });
         },
         (p) => {
           if (map.current) p.addTo(map.current);

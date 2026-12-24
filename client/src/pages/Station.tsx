@@ -34,6 +34,7 @@ import {
   REFRESH_INTERVAL_MS
 } from '@/lib/utils';
 import { ApiError } from '@/services/api-error';
+import { useDetailClose } from '@/hooks/useDetailClose';
 import {
   useStationData,
   useIsMobile,
@@ -58,6 +59,7 @@ function TimeSince({ date }: { date: string | Date }) {
 export default function Station() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const closeDetails = useDetailClose();
   const isMobile = useIsMobile();
   const flyingMode = useAppStore((s) => s.flyingMode);
 
@@ -287,7 +289,9 @@ export default function Station() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+              autoFocus
+              aria-label="Close details and return to map"
+              onClick={closeDetails}
               className={getButtonStyle(flyingMode)}
             >
               <ArrowLeft className={getIconStyle(flyingMode)} />
@@ -299,6 +303,7 @@ export default function Station() {
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label="Wind alerts"
                 className={getButtonStyle(flyingMode)}
                 onClick={() =>
                   navigate('/notifications', {
@@ -326,6 +331,7 @@ export default function Station() {
           <Button
             variant="secondary"
             size="icon"
+            aria-label="Copy link"
             className="fixed bottom-5 left-5 rounded-full shadow-md z-20"
             onClick={() => {
               navigator.clipboard.writeText(window.location.href);
@@ -341,14 +347,11 @@ export default function Station() {
 
   // Desktop: Dialog overlay
   return (
-    <Dialog open onOpenChange={() => navigate('/')}>
+    <Dialog open onOpenChange={closeDetails}>
       {station && (
         <SEO title={station.name} description={stationDescription} path={`/stations/${id}`} />
       )}
-      <DialogContent
-        className="sm:max-w-6xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-      >
+      <DialogContent className="sm:max-w-6xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none">
         <DialogHeader className="sticky pb-2">
           <DialogTitle className="text-center">{headerContent}</DialogTitle>
           <DialogDescription className="sr-only">
