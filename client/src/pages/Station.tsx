@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router';
 import { formatInTimeZone } from 'date-fns-tz';
 import { toast } from 'sonner';
 import { ArrowLeft, Bell, ChevronDown, Link2 } from 'lucide-react';

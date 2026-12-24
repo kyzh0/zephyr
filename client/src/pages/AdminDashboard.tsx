@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import {
   LogOut,
   Plus,
@@ -121,7 +121,7 @@ export default function AdminDashboard({ tab = 'stations' }: AdminDashboardProps
 
     const direction = stationSortDirection === 'asc' ? 1 : -1;
     return [...list].sort((a, b) => {
-      let cmp = 0;
+      let cmp: number;
       if (stationSortField === 'name') {
         cmp = a.name.localeCompare(b.name);
       } else if (stationSortField === 'type') {

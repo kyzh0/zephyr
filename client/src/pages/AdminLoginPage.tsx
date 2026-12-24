@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { SignInDialog } from '@/components/map/SignInDialog';
 
 export default function AdminLoginPage() {

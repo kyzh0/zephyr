@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import { convertWindSpeed } from '@/components/map';
 import DirectionArrow from '@/components/ui/DirectionArrow';

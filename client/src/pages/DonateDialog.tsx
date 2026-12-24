@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { Copy, Loader2, Medal } from 'lucide-react';
 import { toast } from 'sonner';
 
