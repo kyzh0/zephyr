@@ -34,11 +34,19 @@ export default defineConfig({
     target: 'esnext',
     sourcemap: false,
     cssCodeSplit: true,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // Keep the app and Mapbox chunks within the service worker's precache limit.
+          groups: [{ name: 'mapbox', test: /node_modules[\\/]mapbox-gl[\\/]/ }]
+        }
+      }
+    },
     // Reduce chunk size warnings threshold
     chunkSizeWarningLimit: 500
   },
   // Optimize dependencies
   optimizeDeps: {
-    include: ['react', 'react-dom', 'react-router-dom']
+    include: ['react', 'react-dom', 'react-router', 'react-router/dom']
   }
 });

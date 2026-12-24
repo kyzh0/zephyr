@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { Bell, Camera, Grid3X3, Wind } from 'lucide-react';
 
 import { useAppStore } from '@/store';

@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { lazy, Suspense, useEffect } from 'react';
-import { createBrowserRouter, Outlet, useNavigate } from 'react-router-dom';
+import { createBrowserRouter, Outlet, useNavigate } from 'react-router';
 
 import { SW_MSG, type SWMessage } from '@/lib/sw-protocol';
 

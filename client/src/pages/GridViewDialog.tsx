@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import SEO from '@/components/SEO';
 import { Label } from '@/components/ui/label';

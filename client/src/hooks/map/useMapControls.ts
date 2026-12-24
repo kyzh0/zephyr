@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import { useMapStore } from '@/store';
 import { MAP_OVERLAYS, MAP_VIEW_MODES } from '@/components/map/map.types';
