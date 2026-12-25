@@ -89,3 +89,62 @@ test('Escape dismisses full-screen details on a narrow view', async ({ page }) =
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('button', { name: 'Search map', exact: true })).toBeFocused();
 });
+
+test('cold map defers the station detail bundle and optional catalogues until needed', async ({
+  page
+}) => {
+  const requests = [];
+  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  const stationsResponse = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/stations'
+  );
+  await page.goto('/');
+  await stationsResponse;
+  const trigger = page.getByRole('button', { name: 'Search map', exact: true });
+  await expect(trigger).toBeVisible();
+  expect(requests.some((path) => /^\/assets\/Station-/.test(path))).toBe(false);
+  const optional = ['/sites', '/landings', '/webcams', '/soundings'];
+  expect(requests.filter((path) => optional.includes(path))).toEqual([]);
+  const catalogueResponses = optional.map((path) =>
+    page.waitForResponse((response) => new URL(response.url()).pathname === path)
+  );
+  await trigger.press('Enter');
+  await Promise.all(catalogueResponses);
+});
+
+test.describe('production service worker', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('installs the core and caches visited public route assets on demand', async ({
+    page,
+    context
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
+    await page.reload();
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    const cacheHas = (prefix) =>
+      page.evaluate(async (pattern) => {
+        const keys = await caches.keys();
+        const requests = await Promise.all(
+          keys.map(async (key) => (await caches.open(key)).keys())
+        );
+        return requests.flat().some((request) => new URL(request.url).pathname.startsWith(pattern));
+      }, prefix);
+    expect(await cacheHas('/assets/mapbox-')).toBe(true);
+    expect(await cacheHas('/assets/HelpDialog-')).toBe(false);
+    await page.getByRole('button', { name: 'Help', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect.poll(() => cacheHas('/assets/HelpDialog-')).toBe(true);
+    await context.setOffline(true);
+    try {
+      await page.goto('/help');
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.goto('/contact');
+      await expect(page.getByRole('link', { name: 'Return to map' })).toBeVisible();
+    } finally {
+      await context.setOffline(false);
+    }
+  });
+});

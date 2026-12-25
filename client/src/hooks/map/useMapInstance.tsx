@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
-import { getStoredValue, setStoredValue } from '@/components/map';
+import { getStoredValue, setStoredValue } from '@/components/map/map.utils';
+import { GUST_LABEL_MIN_ZOOM } from '@/components/map/map.types';
 import { useMapStore } from '@/store';
 
 mapboxgl.accessToken = (
@@ -18,7 +19,7 @@ interface UseMapInstanceOptions {
 interface UseMapInstanceReturn {
   map: React.RefObject<mapboxgl.Map | null>;
   isLoaded: boolean;
-  zoom: number;
+  showGustLabels: boolean;
   triggerGeolocate: () => Promise<void>;
   flyTo: (coordinates: [number, number], zoom?: number) => void;
 }
@@ -27,14 +28,13 @@ export function useMapInstance({ containerRef }: UseMapInstanceOptions): UseMapI
   const map = useRef<mapboxgl.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load saved map position and zoom
-  const lon = getStoredValue('lon', 172.5);
-  const lat = getStoredValue('lat', -41);
-  const [zoom, setZoom] = useState(() =>
-    getStoredValue('zoom', window.innerWidth > 1000 ? 5.1 : 4.3)
-  );
+  const [initialCamera] = useState(() => ({
+    lon: getStoredValue('lon', 172.5),
+    lat: getStoredValue('lat', -41),
+    zoom: getStoredValue('zoom', window.innerWidth > 1000 ? 5.1 : 4.3)
+  }));
+  const [showGustLabels, setShowGustLabels] = useState(initialCamera.zoom >= GUST_LABEL_MIN_ZOOM);
 
-  // Map initialization — runs once. lon/lat/zoom are initial values, not reactive.
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -47,8 +47,8 @@ export function useMapInstance({ containerRef }: UseMapInstanceOptions): UseMapI
     map.current = new mapboxgl.Map({
       container,
       style: initialStyle,
-      center: [lon, lat],
-      zoom,
+      center: [initialCamera.lon, initialCamera.lat],
+      zoom: initialCamera.zoom,
       pitchWithRotate: false,
       touchPitch: false
     });
@@ -62,11 +62,21 @@ export function useMapInstance({ containerRef }: UseMapInstanceOptions): UseMapI
       setIsLoaded(true);
     });
 
-    map.current.on('move', () => {
+    let gustLabelsVisible = initialCamera.zoom >= GUST_LABEL_MIN_ZOOM;
+    map.current.on('zoom', () => {
       if (!map.current) return;
-      setZoom(Number(map.current.getZoom().toFixed(2)));
-      setStoredValue('lon', Number(map.current.getCenter().lng.toFixed(4)));
-      setStoredValue('lat', Number(map.current.getCenter().lat.toFixed(4)));
+      const visible = map.current.getZoom() >= GUST_LABEL_MIN_ZOOM;
+      if (visible !== gustLabelsVisible) {
+        gustLabelsVisible = visible;
+        setShowGustLabels(visible);
+      }
+    });
+    map.current.on('moveend', () => {
+      if (!map.current) return;
+      const center = map.current.getCenter();
+      setStoredValue('lon', Number(center.lng.toFixed(4)));
+      setStoredValue('lat', Number(center.lat.toFixed(4)));
+      setStoredValue('zoom', Number(map.current.getZoom().toFixed(2)));
     });
 
     // Resize map when container dimensions change (e.g. flex layout settling)
@@ -78,13 +88,7 @@ export function useMapInstance({ containerRef }: UseMapInstanceOptions): UseMapI
       map.current?.remove();
       map.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Persist zoom to localStorage when it changes from map interaction
-  useEffect(() => {
-    setStoredValue('zoom', Number(zoom.toFixed(2)));
-  }, [zoom]);
+  }, [containerRef, initialCamera]);
 
   const locationMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const locationMarkerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -130,5 +134,5 @@ export function useMapInstance({ containerRef }: UseMapInstanceOptions): UseMapI
     map.current.flyTo({ center: coordinates, zoom: zoom ?? Math.max(map.current.getZoom(), 12) });
   }, []);
 
-  return { map, isLoaded, zoom, triggerGeolocate, flyTo };
+  return { map, isLoaded, showGustLabels, triggerGeolocate, flyTo };
 }

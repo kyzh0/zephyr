@@ -28,7 +28,7 @@ export function useWebcamMarkers({
   const markersRef = useRef<HTMLDivElement[]>([]);
   const isVisibleRef = useRef(isVisible);
 
-  const { webcams, isLoading: webcamsLoading, error } = useWebcams();
+  const { webcams, isLoading: webcamsLoading, error } = useWebcams({ enabled: isVisible });
 
   // Keep visibility ref in sync
   useEffect(() => {

@@ -1,14 +1,24 @@
 import path from 'path';
+import { readFile } from 'node:fs/promises';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import { VitePWA } from 'vite-plugin-pwa';
+
+// Resolved by Vite before the PWA plugin creates its precache manifest.
+let htmlEntry: string;
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: 'capture-html-entry',
+      configResolved(config) {
+        htmlEntry = path.resolve(config.root, config.build.outDir, 'index.html');
+      }
+    },
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -19,6 +29,24 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         globIgnores: ['**/Admin*.js', '**/ProtectedRoute*.js'],
+        manifestTransforms: [
+          async (entries) => {
+            const html = await readFile(htmlEntry, 'utf8');
+            const startupAssets = new Set(
+              Array.from(
+                html.matchAll(/(?:src|href)="(?:\/|\.\/)?(assets\/[^"]+)"/g),
+                (match) => match[1]
+              )
+            );
+            if (!startupAssets.size) throw new Error('No startup assets found in generated HTML');
+            return {
+              manifest: entries.filter(
+                ({ url }) => !/^assets\/.*\.(?:js|css)$/.test(url) || startupAssets.has(url)
+              ),
+              warnings: []
+            };
+          }
+        ],
         maximumFileSizeToCacheInBytes: 3000000 // 3MB
       }
     })

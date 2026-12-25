@@ -1,20 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
-import { lazy, Suspense, useEffect } from 'react';
-import { createBrowserRouter, Outlet, useNavigate } from 'react-router';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
+import { createBrowserRouter, Link, Outlet, useNavigate } from 'react-router';
 
 import { SW_MSG, type SWMessage } from '@/lib/sw-protocol';
 
 import Map from './pages/Map';
-import Station from './pages/Station';
-import Webcam from './pages/Webcam';
-import Sounding from './pages/Sounding';
-import Site from './pages/Site';
-import Landing from './pages/Landing';
-import GridViewDialog from './pages/GridViewDialog';
-import HelpDialog from './pages/HelpDialog';
-import ContactDialog from './pages/ContactDialog';
-import DonateDialog from './pages/DonateDialog';
-import AlertsDialog from './pages/AlertsDialog';
 
 const ExportMapData = lazy(() => import('./pages/ExportMapData'));
 
@@ -35,6 +25,34 @@ const AdminAddClient = lazy(() => import('./pages/AdminAddClient'));
 const AdminEditClient = lazy(() => import('./pages/AdminEditClient'));
 
 import { usePageTracking } from './hooks/usePageTracking';
+
+function PublicRouteUnavailable() {
+  return (
+    <section className="fixed inset-x-4 top-1/4 z-50 mx-auto max-w-md rounded-lg border bg-background p-5 shadow">
+      <h1 className="font-semibold">This view couldn’t load</h1>
+      <p className="mt-2 text-sm">Check your connection and try again.</p>
+      <Link className="mt-3 inline-block underline" to="/" replace>
+        Return to map
+      </Link>
+    </section>
+  );
+}
+
+function lazyPublic(load: () => Promise<{ default: ComponentType }>) {
+  return async () => {
+    try {
+      return { Component: (await load()).default };
+    } catch (error) {
+      // Let the route finish initialising so the already-cached map stays usable.
+      return {
+        Component: PublicRouteUnavailable,
+        loader: () => {
+          throw error;
+        }
+      };
+    }
+  };
+}
 
 function RootLayout() {
   usePageTracking();
@@ -69,47 +87,58 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'stations/:id',
-            element: <Station />
+            lazy: lazyPublic(() => import('./pages/Station')),
+            errorElement: <PublicRouteUnavailable />
           },
           {
             path: 'webcams/:id',
-            element: <Webcam />
+            lazy: lazyPublic(() => import('./pages/Webcam')),
+            errorElement: <PublicRouteUnavailable />
           },
           {
             path: 'soundings/:id',
-            element: <Sounding />
+            lazy: lazyPublic(() => import('./pages/Sounding')),
+            errorElement: <PublicRouteUnavailable />
           },
           {
             path: 'sites/:id',
-            element: <Site />
+            lazy: lazyPublic(() => import('./pages/Site')),
+            errorElement: <PublicRouteUnavailable />
           },
           {
             path: 'landings/:id',
-            element: <Landing />
+            lazy: lazyPublic(() => import('./pages/Landing')),
+            errorElement: <PublicRouteUnavailable />
           },
           {
             path: 'grid',
-            element: <GridViewDialog />
+            lazy: lazyPublic(() => import('./pages/GridViewDialog')),
+            errorElement: <PublicRouteUnavailable />
           },
           {
             path: 'help',
-            element: <HelpDialog />
+            lazy: lazyPublic(() => import('./pages/HelpDialog')),
+            errorElement: <PublicRouteUnavailable />
           },
           {
             path: 'donate',
-            element: <DonateDialog />
+            lazy: lazyPublic(() => import('./pages/DonateDialog')),
+            errorElement: <PublicRouteUnavailable />
           },
           {
             path: 'contact',
-            element: <ContactDialog />
+            lazy: lazyPublic(() => import('./pages/ContactDialog')),
+            errorElement: <PublicRouteUnavailable />
           },
           {
             path: 'notifications',
-            element: <AlertsDialog />
+            lazy: lazyPublic(() => import('./pages/AlertsDialog')),
+            errorElement: <PublicRouteUnavailable />
           },
           {
             path: 'export-map-data',
-            element: <ExportMapData />
+            element: <ExportMapData />,
+            errorElement: <PublicRouteUnavailable />
           }
         ]
       },

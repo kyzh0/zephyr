@@ -25,11 +25,13 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
   const sport = useAppStore((s) => s.sport);
   const [isExpanded, setIsExpanded] = useState(false);
   const [query, setQuery] = useState('');
-  const { stations } = useStations();
-  const { webcams } = useWebcams();
-  const { sites } = useSites();
-  const { landings } = useLandings();
-  const { soundings } = useSoundings();
+  const { stations, isLoading: loadingStations } = useStations();
+  const { webcams, isLoading: loadingWebcams } = useWebcams({ enabled: isExpanded });
+  const { sites, isLoading: loadingSites } = useSites({ enabled: isExpanded });
+  const { landings, isLoading: loadingLandings } = useLandings({ enabled: isExpanded });
+  const { soundings, isLoading: loadingSoundings } = useSoundings({ enabled: isExpanded });
+  const catalogueLoading =
+    loadingStations || loadingWebcams || loadingSites || loadingLandings || loadingSoundings;
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -208,7 +210,9 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
         {query.trim()
           ? results.length
             ? `${results.length} search results available.`
-            : 'No results found.'
+            : catalogueLoading
+              ? 'Loading places.'
+              : 'No results found.'
           : ''}
       </div>
 
@@ -279,7 +283,9 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
       {/* No results message */}
       {isExpanded && query.trim() && results.length === 0 && (
         <div className="absolute top-full left-0 right-0 mt-1 bg-background border rounded-md shadow-lg overflow-hidden z-50">
-          <div className="px-3 py-2 text-sm text-muted-foreground">No results found</div>
+          <div className="px-3 py-2 text-sm text-muted-foreground">
+            {catalogueLoading ? 'Loading places…' : 'No results found'}
+          </div>
         </div>
       )}
     </div>

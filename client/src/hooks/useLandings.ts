@@ -28,6 +28,7 @@ export interface UseLandingsResult {
 }
 
 interface UseLandingsOptions {
+  enabled?: boolean;
   includeDisabled?: boolean;
 }
 
@@ -35,6 +36,7 @@ export function useLandings(options?: UseLandingsOptions): UseLandingsResult {
   const includeDisabled = options?.includeDisabled ?? false;
 
   const { data, isLoading, error } = useQuery({
+    enabled: options?.enabled ?? true,
     queryKey: landingKeys.list(includeDisabled ? { includeDisabled } : undefined),
     queryFn: () => listLandings(includeDisabled)
   });

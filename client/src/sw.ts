@@ -1,7 +1,7 @@
 /// <reference lib="WebWorker" />
 import { precacheAndRoute, matchPrecache } from 'workbox-precaching';
 import { registerRoute, NavigationRoute } from 'workbox-routing';
-import { NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
+import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 
@@ -21,6 +21,21 @@ precacheAndRoute(self.__WB_MANIFEST);
 // SPA shell fallback
 registerRoute(
   new NavigationRoute(async () => (await matchPrecache('/index.html')) ?? fetch('/index.html'))
+);
+
+// Keep downloaded public chunks available offline without fetching them on install.
+registerRoute(
+  ({ url, sameOrigin }) =>
+    sameOrigin &&
+    /^\/assets\/[^/]+-[\w-]+\.(?:js|css)$/.test(url.pathname) &&
+    !/^\/assets\/(?:Admin|ProtectedRoute)/.test(url.pathname),
+  new CacheFirst({
+    cacheName: 'public-client-assets',
+    plugins: [
+      new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 30 * 24 * 60 * 60 }),
+      new CacheableResponsePlugin({ statuses: [200] })
+    ]
+  })
 );
 
 // Station list
