@@ -25,7 +25,7 @@ export function useLandingMarkers({
   isVisible
 }: UseLandingMarkersOptions): UseLandingMarkersResult {
   const navigate = useNavigate();
-  const { landings, isLoading: landingsLoading } = useLandings();
+  const { landings, isLoading: landingsLoading } = useLandings({ enabled: isVisible });
   const markersRef = useRef<{ marker: HTMLDivElement; popup: mapboxgl.Popup }[]>([]);
   const mapboxMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const isVisibleRef = useRef(isVisible);
