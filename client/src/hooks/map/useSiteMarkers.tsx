@@ -26,7 +26,7 @@ export function useSiteMarkers({
   isVisible
 }: UseSiteMarkersOptions): UseSiteMarkersResult {
   const navigate = useNavigate();
-  const { sites, isLoading: sitesLoading } = useSites();
+  const { sites, isLoading: sitesLoading } = useSites({ enabled: isVisible });
   const markersRef = useRef<{ marker: HTMLDivElement; popup: mapboxgl.Popup }[]>([]);
   const mapboxMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const isVisibleRef = useRef(isVisible);

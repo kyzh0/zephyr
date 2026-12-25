@@ -88,6 +88,7 @@ export function useWebcamWithImages(id: string | undefined): UseWebcamWithImages
 }
 
 interface UseWebcamsOptions {
+  enabled?: boolean;
   includeDisabled?: boolean;
 }
 
@@ -101,6 +102,7 @@ export function useWebcams(options?: UseWebcamsOptions): UseWebcamsResult {
   const includeDisabled = options?.includeDisabled ?? false;
 
   const { data, isLoading, error } = useQuery({
+    enabled: options?.enabled ?? true,
     queryKey: webcamKeys.list(includeDisabled ? { includeDisabled } : undefined),
     queryFn: () => listWebcams(includeDisabled),
     refetchInterval: REFRESH_INTERVAL_MS

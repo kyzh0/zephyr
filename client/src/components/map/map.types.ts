@@ -97,3 +97,5 @@ export interface MapControlHandlers {
 
 export const ELEVATION_FILTER_MIN = 0;
 export const ELEVATION_FILTER_MAX = 2500;
+
+export const GUST_LABEL_MIN_ZOOM = 10;

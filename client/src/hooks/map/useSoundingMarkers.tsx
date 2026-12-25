@@ -31,7 +31,7 @@ export function useSoundingMarkers({
   const isVisibleRef = useRef(isVisible);
   const isHistoricDataRef = useRef(isHistoricData);
 
-  const { soundings, isLoading: soundingsLoading, error } = useSoundings();
+  const { soundings, isLoading: soundingsLoading, error } = useSoundings({ enabled: isVisible });
 
   // Keep refs in sync
   useEffect(() => {
