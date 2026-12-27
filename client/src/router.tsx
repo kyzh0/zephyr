@@ -1,20 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
-import { lazy, Suspense, useEffect } from 'react';
-import { createBrowserRouter, Outlet, useNavigate } from 'react-router';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
+import { createBrowserRouter, Link, Outlet, useNavigate, type RouteObject } from 'react-router';
 
 import { SW_MSG, type SWMessage } from '@/lib/sw-protocol';
 
 import Map from './pages/Map';
-import Station from './pages/Station';
-import Webcam from './pages/Webcam';
-import Sounding from './pages/Sounding';
-import Site from './pages/Site';
-import Landing from './pages/Landing';
-import GridViewDialog from './pages/GridViewDialog';
-import HelpDialog from './pages/HelpDialog';
-import ContactDialog from './pages/ContactDialog';
-import DonateDialog from './pages/DonateDialog';
-import AlertsDialog from './pages/AlertsDialog';
 
 const ExportMapData = lazy(() => import('./pages/ExportMapData'));
 
@@ -35,6 +25,48 @@ const AdminAddClient = lazy(() => import('./pages/AdminAddClient'));
 const AdminEditClient = lazy(() => import('./pages/AdminEditClient'));
 
 import { usePageTracking } from './hooks/usePageTracking';
+
+function PublicRouteUnavailable() {
+  return (
+    <section className="fixed inset-x-4 top-1/4 z-50 mx-auto max-w-md rounded-lg border bg-background p-5 shadow">
+      <h1 className="font-semibold">This view couldn’t load</h1>
+      <p className="mt-2 text-sm">Check your connection and try again.</p>
+      <div className="mt-3 flex gap-4">
+        <Link className="underline" to="/" replace>
+          Return to map
+        </Link>
+        {/* a new deploy can remove the chunk this tab asks for, only a reload picks up the new build */}
+        <button type="button" className="underline" onClick={() => window.location.reload()}>
+          Reload
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// Detail views load on demand inside the map's outlet. They use React.lazy, not the router's `lazy`,
+// because the router would hold the whole initial render (map included) until the chunk arrives.
+function publicRoute(path: string, load: () => Promise<{ default: ComponentType }>): RouteObject {
+  // React.lazy caches a rejected import for good, so swap in a fresh one after a failure. The mounted
+  // element keeps the failed one and shows the error, and the next visit fetches the chunk again.
+  let Page = lazy(fetchPage);
+  function fetchPage() {
+    return load().catch((error: unknown) => {
+      Page = lazy(fetchPage);
+      throw error;
+    });
+  }
+
+  function PublicRoute() {
+    return (
+      <Suspense fallback={null}>
+        <Page />
+      </Suspense>
+    );
+  }
+
+  return { path, element: <PublicRoute />, errorElement: <PublicRouteUnavailable /> };
+}
 
 function RootLayout() {
   usePageTracking();
@@ -67,49 +99,20 @@ export const router = createBrowserRouter([
         path: '',
         element: <Map />,
         children: [
-          {
-            path: 'stations/:id',
-            element: <Station />
-          },
-          {
-            path: 'webcams/:id',
-            element: <Webcam />
-          },
-          {
-            path: 'soundings/:id',
-            element: <Sounding />
-          },
-          {
-            path: 'sites/:id',
-            element: <Site />
-          },
-          {
-            path: 'landings/:id',
-            element: <Landing />
-          },
-          {
-            path: 'grid',
-            element: <GridViewDialog />
-          },
-          {
-            path: 'help',
-            element: <HelpDialog />
-          },
-          {
-            path: 'donate',
-            element: <DonateDialog />
-          },
-          {
-            path: 'contact',
-            element: <ContactDialog />
-          },
-          {
-            path: 'notifications',
-            element: <AlertsDialog />
-          },
+          publicRoute('stations/:id', () => import('./pages/Station')),
+          publicRoute('webcams/:id', () => import('./pages/Webcam')),
+          publicRoute('soundings/:id', () => import('./pages/Sounding')),
+          publicRoute('sites/:id', () => import('./pages/Site')),
+          publicRoute('landings/:id', () => import('./pages/Landing')),
+          publicRoute('grid', () => import('./pages/GridViewDialog')),
+          publicRoute('help', () => import('./pages/HelpDialog')),
+          publicRoute('donate', () => import('./pages/DonateDialog')),
+          publicRoute('contact', () => import('./pages/ContactDialog')),
+          publicRoute('notifications', () => import('./pages/AlertsDialog')),
           {
             path: 'export-map-data',
-            element: <ExportMapData />
+            element: <ExportMapData />,
+            errorElement: <PublicRouteUnavailable />
           }
         ]
       },

@@ -22,8 +22,9 @@ export interface UseSoundingsResult {
   error: Error | null;
 }
 
-export function useSoundings(): UseSoundingsResult {
+export function useSoundings(options?: { enabled?: boolean }): UseSoundingsResult {
   const { data, isLoading, error } = useQuery({
+    enabled: options?.enabled ?? true,
     queryKey: soundingKeys.all,
     queryFn: () => listSoundings(),
     refetchInterval: 30 * REFRESH_INTERVAL_MS

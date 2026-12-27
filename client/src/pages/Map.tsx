@@ -59,7 +59,7 @@ export default function Map() {
 
   const mapContainer = useRef<HTMLDivElement>(null);
 
-  const { map, isLoaded, zoom, triggerGeolocate, flyTo } = useMapInstance({
+  const { map, isLoaded, showGustLabels, triggerGeolocate, flyTo } = useMapInstance({
     containerRef: mapContainer
   });
 
@@ -73,7 +73,7 @@ export default function Map() {
     isHistoricData,
     unit,
     isVisible: viewMode === MAP_VIEW_MODES.STATIONS,
-    mapZoom: zoom
+    showGustLabels
   });
 
   useWebcamMarkers({

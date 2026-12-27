@@ -32,7 +32,7 @@ interface UseStationMarkersOptions {
   isHistoricData: boolean;
   unit: WindUnit;
   isVisible: boolean;
-  mapZoom?: number;
+  showGustLabels: boolean;
 }
 
 interface StationProperties {
@@ -283,8 +283,6 @@ function updateMarkerElement(
   }
 }
 
-const GUST_LABEL_MIN_ZOOM = 10;
-
 function readPropsFromDataset(marker: HTMLDivElement): StationProperties {
   return {
     dbId: marker.id,
@@ -308,10 +306,10 @@ export function useStationMarkers({
   isHistoricData,
   unit,
   isVisible,
-  mapZoom
+  showGustLabels
 }: UseStationMarkersOptions): UseStationMarkersResult {
   const isVisibleRef = useRef(isVisible);
-  const showGustLabelRef = useRef((mapZoom ?? 0) >= GUST_LABEL_MIN_ZOOM);
+  const showGustLabelRef = useRef(showGustLabels);
   const isHistoricDataRef = useRef(isHistoricData);
 
   // Keep refs in sync
@@ -342,12 +340,12 @@ export function useStationMarkers({
 
   // Toggle gust label visibility via CSS class when zoom crosses threshold
   useEffect(() => {
-    const hideGust = (mapZoom ?? 0) < GUST_LABEL_MIN_ZOOM;
+    const hideGust = !showGustLabels;
     showGustLabelRef.current = !hideGust;
     for (const item of markersRef.current) {
       item.marker.classList.toggle('gust-label-hidden', hideGust);
     }
-  }, [mapZoom]);
+  }, [showGustLabels]);
 
   // Create a station marker with popup
   const createStationMarker = useCallback(
@@ -439,9 +437,12 @@ export function useStationMarkers({
         mapboxMarkersRef.current.push(mbMarker);
       }
     } else {
-      // Update existing markers with fresh data
+      // Index once rather than scanning every feature for every marker.
+      const featuresById = new Map(
+        geoJson.features.map((feature) => [feature.properties.dbId, feature])
+      );
       for (const item of markersRef.current) {
-        const feature = geoJson.features.find((f) => f.properties.dbId === item.marker.id);
+        const feature = featuresById.get(item.marker.id);
         if (!feature) continue;
         const props = extractStationProperties(feature.properties);
         updateStationMarker(item, props);
@@ -513,11 +514,11 @@ export function useStationMarkers({
 
       if (!data?.values?.length) return;
 
+      const historyById = new Map(data.values.map((station) => [station.id, station]));
+
       // Update each marker with historical data
       for (const item of markersRef.current) {
-        const historicStationData = data.values.find(
-          (d: HistoricalStationData) => d.id === item.marker.id
-        );
+        const historicStationData = historyById.get(item.marker.id);
 
         // Use data if found, otherwise show empty state
         const historicalProps: StationProperties = {

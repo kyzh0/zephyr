@@ -30,6 +30,7 @@ export interface UseSitesResult {
 }
 
 interface UseSitesOptions {
+  enabled?: boolean;
   includeDisabled?: boolean;
 }
 
@@ -37,6 +38,7 @@ export function useSites(options?: UseSitesOptions): UseSitesResult {
   const includeDisabled = options?.includeDisabled ?? false;
 
   const { data, isLoading, error } = useQuery({
+    enabled: options?.enabled ?? true,
     queryKey: siteKeys.list(includeDisabled ? { includeDisabled } : undefined),
     queryFn: () => listSites(includeDisabled)
   });
