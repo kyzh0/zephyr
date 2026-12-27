@@ -31,27 +31,23 @@ function PublicRouteUnavailable() {
     <section className="fixed inset-x-4 top-1/4 z-50 mx-auto max-w-md rounded-lg border bg-background p-5 shadow">
       <h1 className="font-semibold">This view couldn’t load</h1>
       <p className="mt-2 text-sm">Check your connection and try again.</p>
-      <Link className="mt-3 inline-block underline" to="/" replace>
-        Return to map
-      </Link>
+      <div className="mt-3 flex gap-4">
+        <Link className="underline" to="/" replace>
+          Return to map
+        </Link>
+        {/* a new deploy can remove the chunk this tab asks for, only a reload picks up the new build */}
+        <button type="button" className="underline" onClick={() => window.location.reload()}>
+          Reload
+        </button>
+      </div>
     </section>
   );
 }
 
+// A rejected import must reject here so react-router drops it from its lazy cache and retries on the
+// next navigation. The route's errorElement renders in the map's outlet, so the map stays usable.
 function lazyPublic(load: () => Promise<{ default: ComponentType }>) {
-  return async () => {
-    try {
-      return { Component: (await load()).default };
-    } catch (error) {
-      // Let the route finish initialising so the already-cached map stays usable.
-      return {
-        Component: PublicRouteUnavailable,
-        loader: () => {
-          throw error;
-        }
-      };
-    }
-  };
+  return async () => ({ Component: (await load()).default });
 }
 
 function RootLayout() {
