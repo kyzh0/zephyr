@@ -24,3 +24,12 @@ export function useDetailClose() {
 
   return closeDetails;
 }
+
+/**
+ * Move focus to the dialog itself on open, so screen readers announce its title and keyboard users
+ * start at the top, rather than Radix focusing the first tabbable child (a button or tooltip trigger).
+ */
+export function focusDialogContent(event: Event) {
+  event.preventDefault();
+  (event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+}

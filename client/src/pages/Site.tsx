@@ -41,7 +41,7 @@ import {
 
 import { getButtonStyle, getIconStyle } from '@/lib/utils';
 import { ApiError } from '@/services/api-error';
-import { useDetailClose } from '@/hooks/useDetailClose';
+import { focusDialogContent, useDetailClose } from '@/hooks/useDetailClose';
 import { useAppStore } from '@/store';
 import { useIsMobile, useNearbyWebcams, useNearbyStations, useSite } from '@/hooks';
 
@@ -371,7 +371,10 @@ export default function Site() {
   return (
     <Dialog open onOpenChange={closeDetails}>
       {site && <SEO title={site.name} description={siteDescription} path={`/sites/${id}`} />}
-      <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none">
+      <DialogContent
+        className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none"
+        onOpenAutoFocus={focusDialogContent}
+      >
         <DialogHeader className="pb-2">
           <DialogTitle className="text-center mb-3">
             <div className="flex w-full justify-center items-center">

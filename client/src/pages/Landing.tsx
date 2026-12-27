@@ -34,7 +34,7 @@ import {
 
 import { getButtonStyle, getIconStyle } from '@/lib/utils';
 import { ApiError } from '@/services/api-error';
-import { useDetailClose } from '@/hooks/useDetailClose';
+import { focusDialogContent, useDetailClose } from '@/hooks/useDetailClose';
 import { useIsMobile, useLanding } from '@/hooks';
 import { useAppStore } from '@/store';
 
@@ -224,7 +224,10 @@ export default function Landing() {
       {landing && (
         <SEO title={landing.name} description={landingDescription} path={`/landings/${id}`} />
       )}
-      <DialogContent className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none">
+      <DialogContent
+        className="sm:max-w-3xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none"
+        onOpenAutoFocus={focusDialogContent}
+      >
         <DialogHeader className="pb-2">
           <DialogTitle className="flex w-full text-center justify-center items-center mb-3">
             <PlaneLanding className="mr-8" />

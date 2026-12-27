@@ -34,7 +34,7 @@ import {
   REFRESH_INTERVAL_MS
 } from '@/lib/utils';
 import { ApiError } from '@/services/api-error';
-import { useDetailClose } from '@/hooks/useDetailClose';
+import { focusDialogContent, useDetailClose } from '@/hooks/useDetailClose';
 import {
   useStationData,
   useIsMobile,
@@ -351,7 +351,10 @@ export default function Station() {
       {station && (
         <SEO title={station.name} description={stationDescription} path={`/stations/${id}`} />
       )}
-      <DialogContent className="sm:max-w-6xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none">
+      <DialogContent
+        className="sm:max-w-6xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col gap-0 focus:outline-none"
+        onOpenAutoFocus={focusDialogContent}
+      >
         <DialogHeader className="sticky pb-2">
           <DialogTitle className="text-center">{headerContent}</DialogTitle>
           <DialogDescription className="sr-only">

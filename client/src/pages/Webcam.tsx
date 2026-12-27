@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { getWebcamTypeName } from '@/lib/utils';
 import { useWebcamWithImages, useIsMobile, useIsPortrait } from '@/hooks';
 import { ApiError } from '@/services/api-error';
-import { useDetailClose } from '@/hooks/useDetailClose';
+import { focusDialogContent, useDetailClose } from '@/hooks/useDetailClose';
 
 export default function Webcam() {
   const { id } = useParams<{ id: string }>();
@@ -43,6 +43,7 @@ export default function Webcam() {
       )}
       <DialogContent
         className={`w-fit max-w-[95vw] sm:max-w-[95vw] max-h-[95dvh] p-2 sm:p-6 gap-2 flex flex-col focus:outline-none ${DIALOG_SIZING_VARS}`}
+        onOpenAutoFocus={focusDialogContent}
       >
         <DialogHeader>
           <DialogTitle className="text-center text-base sm:text-lg">

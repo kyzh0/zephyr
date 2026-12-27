@@ -14,7 +14,7 @@ import { ImageCarousel, DIALOG_SIZING_VARS } from '@/components/ui/image-carouse
 import { Skeleton } from '@/components/ui/skeleton';
 
 import { ApiError } from '@/services/api-error';
-import { useDetailClose } from '@/hooks/useDetailClose';
+import { focusDialogContent, useDetailClose } from '@/hooks/useDetailClose';
 import { useSounding, useIsMobile, useIsPortrait } from '@/hooks';
 
 export default function Sounding() {
@@ -68,6 +68,7 @@ export default function Sounding() {
       )}
       <DialogContent
         className={`w-fit max-w-[95vw] sm:max-w-[95vw] max-h-[95dvh] p-2 sm:p-6 gap-2 flex flex-col focus:outline-none ${DIALOG_SIZING_VARS}`}
+        onOpenAutoFocus={focusDialogContent}
       >
         <DialogHeader>
           <DialogTitle className="text-center text-base sm:text-lg">
