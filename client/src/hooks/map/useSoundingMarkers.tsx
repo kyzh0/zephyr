@@ -69,9 +69,7 @@ export function useSoundingMarkers({
       el.id = dbId;
       el.className = 'z-40 bg-white py-[18px] px-2 rounded-lg cursor-pointer';
 
-      el.addEventListener('click', () =>
-        navigate(`/soundings/${dbId}`, { state: { fromMap: true } })
-      );
+      el.addEventListener('click', () => navigate(`/soundings/${dbId}`));
       el.appendChild(text);
       el.appendChild(img);
       el.appendChild(timeText);

@@ -9,7 +9,6 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import {
   getStationGeoJson,
-  convertWindSpeed,
   escapeHtml,
   POPUP_OFFSET,
   StationMarker,
@@ -18,7 +17,8 @@ import {
 } from '@/components/map';
 import type { StationMarker as IStationMarker } from '@/components/map/map.types';
 
-import { getWindDirectionFromBearing, REFRESH_INTERVAL_MS } from '@/lib/utils';
+import { REFRESH_INTERVAL_MS } from '@/lib/utils';
+import { convertWindSpeed, getWindDirectionFromBearing } from '@/lib/weather-format';
 import { useAppStore } from '@/store';
 import { loadAllStationDataAtTimestamp } from '@/services/station.service';
 import { stationKeys, useStations } from '@/hooks';
@@ -374,7 +374,7 @@ export function useStationMarkers({
         sportRef.current,
         (dbId) => {
           popup.remove();
-          void navigate(`/stations/${dbId}`, { state: { fromMap: true } });
+          void navigate(`/stations/${dbId}`);
         },
         (p) => {
           if (map.current) p.addTo(map.current);

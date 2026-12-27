@@ -1,4 +1,3 @@
-export { getWindDirectionFromBearing } from './weather-format';
 import type { SportType } from '@/components/map';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';

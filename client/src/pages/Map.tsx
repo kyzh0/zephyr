@@ -30,17 +30,29 @@ export default function Map() {
   const isMobile = useIsMobile();
   const isFullScreenDetail = isMobile && /^\/(stations|sites|landings)\//.test(pathname);
 
+  // only move focus back to the map controls when the detail view was closed with the keyboard
+  const usingKeyboard = useRef(false);
+  useEffect(() => {
+    const onKeyDown = () => (usingKeyboard.current = true);
+    const onPointerDown = () => (usingKeyboard.current = false);
+    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
+  }, []);
+
   useEffect(() => {
     const returningFromDetail =
       pathname === '/' &&
       /^\/(stations|sites|landings|webcams|soundings)\//.test(previousPath.current);
     previousPath.current = pathname;
-    if (!returningFromDetail) return;
+    if (!returningFromDetail || !usingKeyboard.current) return;
     const frame = requestAnimationFrame(() => {
-      const target =
-        document.querySelector<HTMLElement>('[aria-label="Search map"]:not(:disabled)') ??
-        document.querySelector<HTMLElement>('[aria-label="Exit flying mode"]');
-      target?.focus({ preventScroll: true });
+      document
+        .querySelector<HTMLElement>('[data-map-focus-target]:not(:disabled)')
+        ?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [pathname]);

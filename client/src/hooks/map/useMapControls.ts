@@ -119,19 +119,19 @@ export function useMapControls({
       }
       if (result.type === 'station') {
         setViewMode(MAP_VIEW_MODES.STATIONS);
-        navigate(`/stations/${result.item._id}`, { state: { fromMap: true } });
+        navigate(`/stations/${result.item._id}`);
       } else if (result.type === 'site') {
         setViewMode(MAP_VIEW_MODES.SITES);
-        navigate(`/sites/${result.item._id}`, { state: { fromMap: true } });
+        navigate(`/sites/${result.item._id}`);
       } else if (result.type === 'landing') {
         setViewMode(MAP_VIEW_MODES.SITES);
-        navigate(`/landings/${result.item._id}`, { state: { fromMap: true } });
+        navigate(`/landings/${result.item._id}`);
       } else if (result.type === 'webcam') {
         setOverlay(MAP_OVERLAYS.WEBCAMS);
-        navigate(`/webcams/${result.item._id}`, { state: { fromMap: true } });
+        navigate(`/webcams/${result.item._id}`);
       } else {
         setOverlay(MAP_OVERLAYS.SOUNDINGS);
-        navigate(`/soundings/${result.item._id}`, { state: { fromMap: true } });
+        navigate(`/soundings/${result.item._id}`);
       }
     },
     [flyTo, navigate, setViewMode, setOverlay]

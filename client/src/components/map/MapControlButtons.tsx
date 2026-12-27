@@ -346,6 +346,7 @@ export function MapControlButtons({
                 onClick={toggleFlyingMode}
                 className={`${btnClass} bg-background`}
                 aria-label="Exit flying mode"
+                data-map-focus-target
               >
                 <Undo2 className={`${iconClass} opacity-70`} />
               </Button>
@@ -708,9 +709,7 @@ export function MapControlButtons({
                           key={station.id}
                           variant="ghost"
                           size="sm"
-                          onClick={() =>
-                            navigate(`/stations/${station.id}`, { state: { fromMap: true } })
-                          }
+                          onClick={() => navigate(`/stations/${station.id}`)}
                           className="h-7 justify-start text-xs font-normal px-2 truncate"
                         >
                           {displayName}

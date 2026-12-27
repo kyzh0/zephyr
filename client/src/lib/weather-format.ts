@@ -1,7 +1,9 @@
 import { formatInTimeZone } from 'date-fns-tz';
 
+import type { WindUnit } from '@/components/map/map.types';
+
 /** Convert wind speed to the app's configured display unit. */
-export function convertWindSpeed(speed: number, unit: 'kmh' | 'kt'): number {
+export function convertWindSpeed(speed: number, unit: WindUnit): number {
   return Math.round(unit === 'kt' ? speed / 1.852 : speed);
 }
 

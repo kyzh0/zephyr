@@ -68,7 +68,7 @@ export function useLandingMarkers({
       });
       el.addEventListener('click', () => {
         popup.remove();
-        navigate(`/landings/${dbId}`, { state: { fromMap: true } });
+        navigate(`/landings/${dbId}`);
       });
 
       return { marker: el, popup };

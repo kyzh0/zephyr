@@ -2,17 +2,17 @@ import { useCallback, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useIsMobile } from './useIsMobile';
 
-/** Return to the persistent map and restore its named search control. */
+/** Close a detail view: back to the in-app page it was opened from, or the map if it was opened directly. */
 export function useDetailClose() {
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();
   const isMobileFullScreen = isMobile && /^\/(stations|sites|landings)\//.test(location.pathname);
   const closeDetails = useCallback(() => {
-    const fromMap = (location.state as { fromMap?: boolean } | null)?.fromMap === true;
-    if (fromMap) void navigate(-1);
+    // the router's initial entry (direct link, new tab) has no in-app page to go back to
+    if (location.key !== 'default') void navigate(-1);
     else void navigate('/', { replace: true });
-  }, [location.state, navigate]);
+  }, [location.key, navigate]);
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {

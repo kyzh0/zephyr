@@ -293,8 +293,8 @@ function calculateHighResAverages(
       temperature: temperature ?? undefined,
       _id: stationId,
       timeLabel: formatStationTime(bucketDate),
-      windAverageKt: avg == null ? null : Math.round(avg / 1.852),
-      windGustKt: maxGust == null ? null : Math.round(maxGust / 1.852)
+      windAverageKt: toWindKnots(avg),
+      windGustKt: toWindKnots(maxGust)
     });
   }
 

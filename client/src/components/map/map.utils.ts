@@ -5,7 +5,6 @@ import type { Webcam } from '@/models/webcam.model';
 import type { Sounding } from '@/models/sounding.model';
 import type { Site } from '@/models/site.model';
 import type { Landing } from '@/models/landing.model';
-export { convertWindSpeed } from '@/lib/weather-format';
 
 // localStorage helpers
 export function getStoredValue<T>(key: string, defaultValue: T): T {

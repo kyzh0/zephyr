@@ -2,7 +2,8 @@ import { DirectionArrow } from '@/components/ui/DirectionArrow';
 import { getDirectionColor, convertWindSpeed } from './utils';
 import type { ExtendedStationData } from './types';
 
-import { cn, getTextColor, getWindColorForSport, getWindDirectionFromBearing } from '@/lib/utils';
+import { cn, getTextColor, getWindColorForSport } from '@/lib/utils';
+import { getWindDirectionFromBearing } from '@/lib/weather-format';
 import { useAppStore, useMapStore } from '@/store';
 
 interface StationDataTableProps {
