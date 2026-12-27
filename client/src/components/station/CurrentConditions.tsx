@@ -1,10 +1,10 @@
 import { useRef, useState, useEffect } from 'react';
 
 import { WindCompass } from './WindCompass';
-import { convertWindSpeed, formatTemperature } from './utils';
+import { formatTemperature } from './utils';
 
 import { cn, getTextColor, getWindColorForSport } from '@/lib/utils';
-import { getWindDirectionFromBearing } from '@/lib/weather-format';
+import { convertWindSpeed, getWindDirectionFromBearing } from '@/lib/weather-format';
 import type { Station } from '@/models/station.model';
 import { useAppStore, useMapStore } from '@/store';
 

@@ -12,6 +12,11 @@ test('wind conversion preserves km/h and rounds knots', () => {
   assert.equal(convertWindSpeed(18.52, 'kt'), 10);
 });
 
+test('wind conversion passes missing readings through as null', () => {
+  assert.equal(convertWindSpeed(null, 'kt'), null);
+  assert.equal(convertWindSpeed(undefined, 'kmh'), null);
+});
+
 test('bearing buckets wrap north and preserve missing sentinel', () => {
   assert.equal(getWindDirectionFromBearing(0), 'N');
   assert.equal(getWindDirectionFromBearing(360), 'N');

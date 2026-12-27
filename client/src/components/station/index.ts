@@ -11,9 +11,4 @@ export { Skeleton } from './Skeleton';
 export type { ExtendedStationData } from './types';
 
 // Utils
-export {
-  getDirectionColor,
-  convertWindSpeed,
-  formatTemperature,
-  parseValidBearings
-} from './utils';
+export { getDirectionColor, formatTemperature, parseValidBearings } from './utils';

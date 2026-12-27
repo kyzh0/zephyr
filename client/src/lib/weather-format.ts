@@ -1,10 +1,17 @@
 import { formatInTimeZone } from 'date-fns-tz';
 
-import type { WindUnit } from '@/components/map/map.types';
+export const WIND_UNITS = {
+  KMH: 'kmh',
+  KT: 'kt'
+} as const;
+export type WindUnit = (typeof WIND_UNITS)[keyof typeof WIND_UNITS];
 
-/** Convert wind speed to the app's configured display unit. */
-export function convertWindSpeed(speed: number, unit: WindUnit): number {
-  return Math.round(unit === 'kt' ? speed / 1.852 : speed);
+/** Convert wind speed to the app's configured display unit. Missing readings stay null. */
+export function convertWindSpeed(speed: number, unit: WindUnit): number;
+export function convertWindSpeed(speed: number | null | undefined, unit: WindUnit): number | null;
+export function convertWindSpeed(speed: number | null | undefined, unit: WindUnit): number | null {
+  if (speed == null) return null;
+  return Math.round(unit === WIND_UNITS.KT ? speed / 1.852 : speed);
 }
 
 export function getWindDirectionFromBearing(bearing: number): string {
@@ -33,5 +40,5 @@ export function formatStationTime(time: Date | string): string {
 }
 
 export function toWindKnots(speed: number | null | undefined): number | null {
-  return speed == null ? null : convertWindSpeed(speed, 'kt');
+  return convertWindSpeed(speed, WIND_UNITS.KT);
 }

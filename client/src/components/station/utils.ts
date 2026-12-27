@@ -1,5 +1,3 @@
-import type { WindUnit } from '@/components/map';
-
 /**
  * Get direction color based on whether the bearing is within valid bearing ranges
  */
@@ -27,14 +25,6 @@ export function getDirectionColor(
     }
   }
   return '';
-}
-
-/**
- * Convert wind speed based on unit preference
- */
-export function convertWindSpeed(speed: number | null | undefined, unit: WindUnit): number | null {
-  if (speed == null) return null;
-  return Math.round(unit === 'kt' ? speed / 1.852 : speed);
 }
 
 /**
