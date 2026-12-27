@@ -51,11 +51,7 @@ export interface Favourite {
   zoom: number;
 }
 
-export const WIND_UNITS = {
-  KMH: 'kmh',
-  KT: 'kt'
-} as const;
-export type WindUnit = (typeof WIND_UNITS)[keyof typeof WIND_UNITS];
+export { WIND_UNITS, type WindUnit } from '@/lib/weather-format';
 
 export const MAP_OVERLAYS = {
   WEBCAMS: 'webcams',

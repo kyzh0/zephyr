@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import { convertWindSpeed } from './map.utils';
+import { convertWindSpeed } from '@/lib/weather-format';
 import { type WindUnit } from './map.types';
 import type { SportType } from './map.types';
 

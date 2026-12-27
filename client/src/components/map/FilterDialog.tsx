@@ -13,7 +13,7 @@ import {
   type MapViewMode
 } from './map.types';
 
-import { getWindDirectionFromBearing } from '@/lib/utils';
+import { getWindDirectionFromBearing } from '@/lib/weather-format';
 
 interface FilterDialogProps {
   stationElevationFilter: [number, number];

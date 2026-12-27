@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import type { SearchResult } from './map.types';
 import { useStations, useWebcams, useSites, useLandings, useSoundings } from '@/hooks';
 import { useAppStore, useMapStore } from '@/store';
+import { moveSearchSelection } from './search.keyboard';
 
 interface SearchBarProps {
   className?: string;
@@ -24,15 +25,15 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
   const sport = useAppStore((s) => s.sport);
   const [isExpanded, setIsExpanded] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SearchResult[]>([]);
   const { stations } = useStations();
   const { webcams } = useWebcams();
   const { sites } = useSites();
   const { landings } = useLandings();
   const { soundings } = useSoundings();
-  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
 
   const fuse = useMemo(() => {
     const all: SearchResult[] = [
@@ -46,13 +47,8 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
   }, [stations, sites, landings, webcams, soundings]);
 
   // Fuzzy search across all item types
-  useEffect(() => {
-    if (!query.trim()) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setResults((prev) => (prev.length === 0 ? prev : []));
-      setSelectedIndex(-1);
-      return;
-    }
+  const results = useMemo(() => {
+    if (!query.trim()) return [];
 
     const normalise = (s: string) => s.replace(/[^a-z0-9]/gi, '').toLowerCase();
     // Prefix matches first, then by type priority within each tier
@@ -71,7 +67,7 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
       type: typeOrder[r.item.type]
     });
 
-    const matches = fuseResults
+    return fuseResults
       .sort((a, b) => {
         const ra = rank(a),
           rb = rank(b);
@@ -79,10 +75,11 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
       })
       .map((r) => r.item)
       .slice(0, 5);
-
-    setResults(matches);
-    setSelectedIndex(-1);
   }, [query, fuse]);
+
+  const resultKey = (r: SearchResult) => `${r.type}-${r.item._id}`;
+  // the highlight follows the selected item if results reorder, and clears if it drops out
+  const selectedIndex = results.findIndex((r) => resultKey(r) === selectedKey);
 
   // Focus input when expanded
   useEffect(() => {
@@ -97,7 +94,6 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsExpanded(false);
         setQuery('');
-        setResults([]);
       }
     };
 
@@ -109,8 +105,7 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
     if (isExpanded) {
       setIsExpanded(false);
       setQuery('');
-      setResults([]);
-      setSelectedIndex(-1);
+      setSelectedKey(null);
     } else {
       setIsExpanded(true);
     }
@@ -118,8 +113,7 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
 
   const handleClear = useCallback(() => {
     setQuery('');
-    setResults([]);
-    setSelectedIndex(-1);
+    setSelectedKey(null);
     inputRef.current?.focus();
   }, []);
 
@@ -127,8 +121,7 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
     (result: SearchResult) => {
       setIsExpanded(false);
       setQuery('');
-      setResults([]);
-      setSelectedIndex(-1);
+      setSelectedKey(null);
       onSelect(result);
     },
     [onSelect]
@@ -138,19 +131,20 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
     (e: React.KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsExpanded(false);
+        searchButtonRef.current?.focus();
         setQuery('');
-        setResults([]);
-        setSelectedIndex(-1);
+        setSelectedKey(null);
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSelectedIndex((prev) => (prev < results.length - 1 ? prev + 1 : prev));
+        const next = moveSearchSelection(selectedIndex, e.key, results.length);
+        setSelectedKey(results[next] ? resultKey(results[next]) : null);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
+        const next = moveSearchSelection(selectedIndex, e.key, results.length);
+        setSelectedKey(results[next] ? resultKey(results[next]) : null);
       } else if (e.key === 'Enter' && results.length > 0) {
         e.preventDefault();
-        const index = selectedIndex >= 0 ? selectedIndex : 0;
-        handleResultClick(results[index]);
+        handleResultClick(results[selectedIndex] ?? results[0]);
       }
     },
     [results, selectedIndex, handleResultClick]
@@ -166,8 +160,13 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
         )}
       >
         <Button
+          ref={searchButtonRef}
           variant="ghost"
           size="sm"
+          aria-label="Search map"
+          data-map-focus-target
+          aria-expanded={isExpanded}
+          aria-controls={results.length > 0 ? 'map-search-results' : undefined}
           onClick={handleToggle}
           className="h-9 w-9 hover:bg-transparent"
           disabled={disabled}
@@ -181,8 +180,19 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
               ref={inputRef}
               type="text"
               placeholder={'Search...'}
+              aria-label="Search stations, sites, landings, webcams and soundings"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={results.length > 0}
+              aria-controls={results.length > 0 ? 'map-search-results' : undefined}
+              aria-activedescendant={
+                results[selectedIndex] ? `map-search-option-${selectedIndex}` : undefined
+              }
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSelectedKey(null);
+              }}
               onKeyDown={handleKeyDown}
               className="h-9 border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 px-0"
             />
@@ -190,6 +200,7 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label="Clear map search"
                 onClick={handleClear}
                 className="h-9 w-9 p-0 shrink-0 hover:bg-transparent cursor-pointer"
               >
@@ -200,12 +211,29 @@ export function SearchBar({ className, disabled, onSelect }: SearchBarProps) {
         )}
       </div>
 
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {query.trim()
+          ? results.length
+            ? `${results.length} search results available.`
+            : 'No results found.'
+          : ''}
+      </div>
+
       {/* Search Results Dropdown */}
       {isExpanded && results.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-background border rounded-md shadow-lg overflow-hidden z-50">
+        <div
+          id="map-search-results"
+          role="listbox"
+          aria-label="Map search results"
+          className="absolute top-full left-0 right-0 mt-1 bg-background border rounded-md shadow-lg overflow-hidden z-50"
+        >
           {results.map((result, index) => (
             <button
-              key={`${result.type}-${result.item._id}`}
+              id={`map-search-option-${index}`}
+              role="option"
+              tabIndex={-1}
+              aria-selected={index === selectedIndex}
+              key={resultKey(result)}
               onClick={() => handleResultClick(result)}
               className={cn(
                 'w-full px-3 py-2 text-left text-sm transition-colors truncate',

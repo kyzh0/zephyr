@@ -1,11 +1,12 @@
 import React from 'react';
 import { useNavigate } from 'react-router';
 
-import { convertWindSpeed } from '@/components/map';
+import { convertWindSpeed } from '@/lib/weather-format';
 import DirectionArrow from '@/components/ui/DirectionArrow';
 
 import { useStationTrend } from '@/hooks';
-import { getTextColor, getWindColorForSport, getWindDirectionFromBearing } from '@/lib/utils';
+import { getTextColor, getWindColorForSport } from '@/lib/utils';
+import { getWindDirectionFromBearing } from '@/lib/weather-format';
 import type { Station } from '@/models/station.model';
 import { useAppStore, useMapStore } from '@/store';
 import { WindTrendSparkline } from './WindTrendSparkline';

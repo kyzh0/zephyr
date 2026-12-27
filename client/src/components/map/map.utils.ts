@@ -1,4 +1,4 @@
-import type { GeoJson, GeoJsonFeature, WindUnit } from './map.types';
+import type { GeoJson, GeoJsonFeature } from './map.types';
 
 import type { Station } from '@/models/station.model';
 import type { Webcam } from '@/models/webcam.model';
@@ -23,11 +23,6 @@ export function setStoredValue<T>(key: string, value: T): void {
   } catch (error) {
     console.error('Error saving to localStorage:', error);
   }
-}
-
-// Wind speed conversion
-export function convertWindSpeed(speed: number, unit: WindUnit): number {
-  return Math.round(unit === 'kt' ? speed / 1.852 : speed);
 }
 
 // GeoJSON generators
