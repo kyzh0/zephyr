@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { lazy, Suspense, useEffect, type ComponentType } from 'react';
-import { createBrowserRouter, Link, Outlet, useNavigate } from 'react-router';
+import { createBrowserRouter, Link, Outlet, useNavigate, type RouteObject } from 'react-router';
 
 import { SW_MSG, type SWMessage } from '@/lib/sw-protocol';
 
@@ -44,10 +44,28 @@ function PublicRouteUnavailable() {
   );
 }
 
-// A rejected import must reject here so react-router drops it from its lazy cache and retries on the
-// next navigation. The route's errorElement renders in the map's outlet, so the map stays usable.
-function lazyPublic(load: () => Promise<{ default: ComponentType }>) {
-  return async () => ({ Component: (await load()).default });
+// Detail views load on demand inside the map's outlet. They use React.lazy, not the router's `lazy`,
+// because the router would hold the whole initial render (map included) until the chunk arrives.
+function publicRoute(path: string, load: () => Promise<{ default: ComponentType }>): RouteObject {
+  // React.lazy caches a rejected import for good, so swap in a fresh one after a failure. The mounted
+  // element keeps the failed one and shows the error, and the next visit fetches the chunk again.
+  let Page = lazy(fetchPage);
+  function fetchPage() {
+    return load().catch((error: unknown) => {
+      Page = lazy(fetchPage);
+      throw error;
+    });
+  }
+
+  function PublicRoute() {
+    return (
+      <Suspense fallback={null}>
+        <Page />
+      </Suspense>
+    );
+  }
+
+  return { path, element: <PublicRoute />, errorElement: <PublicRouteUnavailable /> };
 }
 
 function RootLayout() {
@@ -81,56 +99,16 @@ export const router = createBrowserRouter([
         path: '',
         element: <Map />,
         children: [
-          {
-            path: 'stations/:id',
-            lazy: lazyPublic(() => import('./pages/Station')),
-            errorElement: <PublicRouteUnavailable />
-          },
-          {
-            path: 'webcams/:id',
-            lazy: lazyPublic(() => import('./pages/Webcam')),
-            errorElement: <PublicRouteUnavailable />
-          },
-          {
-            path: 'soundings/:id',
-            lazy: lazyPublic(() => import('./pages/Sounding')),
-            errorElement: <PublicRouteUnavailable />
-          },
-          {
-            path: 'sites/:id',
-            lazy: lazyPublic(() => import('./pages/Site')),
-            errorElement: <PublicRouteUnavailable />
-          },
-          {
-            path: 'landings/:id',
-            lazy: lazyPublic(() => import('./pages/Landing')),
-            errorElement: <PublicRouteUnavailable />
-          },
-          {
-            path: 'grid',
-            lazy: lazyPublic(() => import('./pages/GridViewDialog')),
-            errorElement: <PublicRouteUnavailable />
-          },
-          {
-            path: 'help',
-            lazy: lazyPublic(() => import('./pages/HelpDialog')),
-            errorElement: <PublicRouteUnavailable />
-          },
-          {
-            path: 'donate',
-            lazy: lazyPublic(() => import('./pages/DonateDialog')),
-            errorElement: <PublicRouteUnavailable />
-          },
-          {
-            path: 'contact',
-            lazy: lazyPublic(() => import('./pages/ContactDialog')),
-            errorElement: <PublicRouteUnavailable />
-          },
-          {
-            path: 'notifications',
-            lazy: lazyPublic(() => import('./pages/AlertsDialog')),
-            errorElement: <PublicRouteUnavailable />
-          },
+          publicRoute('stations/:id', () => import('./pages/Station')),
+          publicRoute('webcams/:id', () => import('./pages/Webcam')),
+          publicRoute('soundings/:id', () => import('./pages/Sounding')),
+          publicRoute('sites/:id', () => import('./pages/Site')),
+          publicRoute('landings/:id', () => import('./pages/Landing')),
+          publicRoute('grid', () => import('./pages/GridViewDialog')),
+          publicRoute('help', () => import('./pages/HelpDialog')),
+          publicRoute('donate', () => import('./pages/DonateDialog')),
+          publicRoute('contact', () => import('./pages/ContactDialog')),
+          publicRoute('notifications', () => import('./pages/AlertsDialog')),
           {
             path: 'export-map-data',
             element: <ExportMapData />,
