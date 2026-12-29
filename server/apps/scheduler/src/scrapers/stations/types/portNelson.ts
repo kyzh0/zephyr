@@ -37,7 +37,7 @@ export default async function scrapePortNelsonData(
 
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const response = await ai.models.generateContent({
-      model: 'gemini-3.1-flash-lite',
+      model: 'gemini-3.5-flash-lite',
       contents: [
         {
           inlineData: {
